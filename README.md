@@ -2,7 +2,7 @@
 
 A walk-through of the DPS Varanasi campus that parents can open in a phone or computer browser. No app, no sign-in. Labels are in Hindi and English.
 
-**Status: draft preview. The school has not approved it yet.**
+**Status: draft preview. The school has not checked or approved it yet.** The site on Vercel asks search engines not to list it.
 
 ## What you can do
 
