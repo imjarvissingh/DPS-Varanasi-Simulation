@@ -13,6 +13,16 @@ A walk-through of the DPS Varanasi campus that parents can open in a phone or co
 - Open **?** to reread the instructions. Press Escape to close Help or Map. Use R and F to look up and down. The system reduced-motion setting skips automatic walks and fades.
 - Moving manually interrupts a guided walk. To recover your bearings, choose a stop from Map.
 
+## Real 360° photos
+
+A drawn room is never as convincing as a photo. Any stop can also offer a real one:
+
+1. Take a 360° photo of the empty room (a 360 camera, or a phone's "photo sphere" mode). No students or staff in it.
+2. Save it as an equirectangular JPG or WebP, 4096×2048 or smaller, in `photos/360/`.
+3. Add `pano: 'photos/360/library.jpg',` to that stop in `js/places.js`.
+
+The stop's card then shows a button that opens the photo, with drag to look round. No photos have been added yet.
+
 ## Run it
 
 It is plain HTML and JavaScript with no build step, but it must be served over HTTP:
@@ -34,12 +44,13 @@ npx serve .          # or: python3 -m http.server
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
 | Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
 
-All 3D shapes are drawn in code. The only pictures stored here are the two aerial frames above; no map imagery or logo files, and no recognisable student faces or names. Card links open the school's public video (which does show students) or its website.
+All 3D shapes and surface textures are drawn in code (`js/textures.js`), so nothing is downloaded or licensed from anyone. Lighting is a painted sky, one sun and shadows that are redrawn only as the visitor walks. The only pictures stored here are the two aerial frames above; no map imagery or logo files, and no recognisable student faces or names. Card links open the school's public video (which does show students) or its website.
 
 ## Change the content
 
 - Card text, stops and tour paths: `js/places.js`
 - Buildings and furniture: `js/world.js` (metres; x is east, z is south)
+- Surfaces, light and how shapes are merged: `js/textures.js`, `js/lighting.js`, `js/builder.js`
 
 ## Still needed
 
@@ -60,4 +71,4 @@ On a phone, compare a cold start and the same guided walk from the gate to the e
 
 ## Credits
 
-[three.js](https://threejs.org/) 0.180.0 (MIT), in `vendor/` with its licence.
+[three.js](https://threejs.org/) 0.180.0 (MIT), with its rounded box geometry, in `vendor/` with its licence.

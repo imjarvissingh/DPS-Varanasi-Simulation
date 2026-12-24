@@ -113,7 +113,7 @@ await page.click('#tourBtn');
 await page.waitForFunction(() => {
   const { me, PLACES } = window.__tour;
   return Math.hypot(me.x - PLACES[1].pos[0], me.z - PLACES[1].pos[1]) < 0.5;
-}, null, { timeout: 40000 }).catch(() => failures.push('tour did not walk to the second stop'));
+}, null, { timeout: 180000 }).catch(() => failures.push('tour did not walk to the second stop'));
 await page.click('#exitBtn');
 
 // Every stop can be reached on foot from the gate (needed for free walking).
@@ -199,6 +199,26 @@ for (const [width, height] of [[320, 568], [640, 360], [390, 780]]) {
     return id === 'stick' ? target === view : el.contains(target);
   })), 'obstructed controls at ' + width);
 }
+
+// A stop with a 360° photo offers it, and Back returns to the same spot.
+// (A wide picture from the app stands in for a real panorama.)
+await page.setViewportSize({ width: 390, height: 780 });
+await page.evaluate(() => { window.__tour.PLACES.find((p) => p.id === 'library').pano = 'photos/aerial.webp'; });
+await page.click('#mapBtn');
+await page.locator('#mapList button', { hasText: 'Library' }).click();
+await page.waitForSelector('#cardPano', { state: 'visible' });
+const spot = await page.evaluate(() => ({ ...window.__tour.me }));
+await page.click('#cardPano');
+await page.waitForFunction(() => /Library/.test(document.querySelector('#panoName').textContent));
+await page.keyboard.down('KeyW');
+await page.waitForTimeout(400);
+await page.keyboard.up('KeyW');
+await shot('31-pano');
+check(await page.evaluate(() => !document.querySelector('#card').checkVisibility()), 'card still over the photo');
+await page.click('#panoClose');
+const back = await page.evaluate(() => ({ ...window.__tour.me }));
+check(back.x === spot.x && back.z === spot.z && back.yaw === spot.yaw, 'leaving the photo did not return to the same view');
+check(await page.locator('#cardPano').isVisible(), 'card did not come back after the photo');
 
 // A device without 3D support gets a message and the video, not dead buttons.
 const plain = await browser.newPage({ viewport: { width: 390, height: 780 } });

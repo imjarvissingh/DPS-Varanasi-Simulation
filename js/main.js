@@ -1,6 +1,7 @@
 // Camera, controls, guided tour, map and place cards.
 import * as THREE from 'three';
 import { buildWorld, BOUNDS } from './world.js';
+import { lightScene } from './lighting.js';
 import { PLACES, TAGS, VIDEO } from './places.js';
 
 import { movement } from './movement.js';
@@ -11,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch (err) {
   // no 3D on this device: say so and offer the video, instead of dead buttons
   $('start').hidden = true;
@@ -20,10 +21,11 @@ try {
 }
 let pixelRatio = Math.min(devicePixelRatio, mobile ? 1.25 : 1.75), slowFrames = 0;
 renderer.setPixelRatio(pixelRatio);
-const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 600);
 camera.rotation.order = 'YXZ';
 
 const { scene, colliders, blocks } = buildWorld(mobile);
+const followSun = lightScene(renderer, scene, mobile);
 
 const EYE = 1.65;
 const me = { x: 0, z: 70, yaw: 0, pitch: 0.06 };
@@ -71,6 +73,7 @@ function showCard(p, mini = false) {
       : '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
   }
   $('cardAdmit').hidden = p.id !== 'reception';
+  $('cardPano').hidden = !p.pano;
   $('card').scrollTop = 0;
   $('card').hidden = false;
 }
@@ -209,6 +212,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (pano && e.key === 'Escape') return closePano();
   if (e.target.closest?.('#card') && e.code.startsWith('Arrow')) return;
   if (e.code.startsWith('Arrow')) e.preventDefault();
   keys.add(e.code);
@@ -256,7 +260,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const onPad = Math.hypot(e.clientX - cx, e.clientY - cy) < r.width * 0.7;
   const nearThumb = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.55;
-  if (!walk && (onPad || nearThumb)) {
+  if (!pano && !walk && (onPad || nearThumb)) {
     walk = { id: e.pointerId, x: onPad ? cx : e.clientX, y: onPad ? cy : e.clientY };
     if (!onPad) { pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; }
     pad.classList.add('active');
@@ -297,6 +301,7 @@ function walkByInput(dt) {
   tilt *= 1 - blend;
   if (Math.abs(pan) < 0.0001) pan = 0;
   if (Math.abs(tilt) < 0.0001) tilt = 0;
+  if (pano) return; // looking round a photo: no walking
   let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - stickVec.y;
   let r = k('KeyD') - k('KeyA') + stickVec.x;
   const len = Math.hypot(f, r);
@@ -312,6 +317,53 @@ function walkByInput(dt) {
   const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
   move((-sin * f + cos * r) * speed, (-cos * f - sin * r) * speed);
 }
+
+// ---- real 360° photos ----------------------------------------------------------
+// An equirectangular photo wrapped round the visitor. A stop offers it when
+// places.js gives it a `pano` file.
+let pano = null;
+function openPano(p) {
+  resetInput();
+  const scene360 = new THREE.Scene();
+  const sphere = new THREE.SphereGeometry(10, 64, 40).scale(-1, 1, 1); // seen from inside
+  const material = new THREE.MeshBasicMaterial({ color: 0x222222, toneMapped: false });
+  scene360.add(new THREE.Mesh(sphere, material));
+  pano = { scene: scene360, sphere, material, back: { yaw: me.yaw, pitch: me.pitch } };
+  const opened = pano;
+  new THREE.TextureLoader().load(p.pano, (t) => {
+    if (pano !== opened) return t.dispose();
+    t.colorSpace = THREE.SRGBColorSpace;
+    material.map = t;
+    material.color.set(0xffffff);
+    material.needsUpdate = true;
+    dirty = true;
+    $('panoName').textContent = `${p.hi} · ${p.en}`;
+  }, undefined, () => {
+    if (pano === opened) $('panoName').textContent = 'फ़ोटो नहीं खुली · The photo did not load';
+  });
+  me.yaw = 0;
+  me.pitch = 0;
+  dirty = true;
+  $('panoName').textContent = 'फ़ोटो खुल रही है… · Loading photo…';
+  $('panoBar').hidden = false;
+  document.body.classList.add('pano');
+  $('panoClose').focus();
+}
+function closePano() {
+  if (!pano) return;
+  resetInput();
+  pano.material.map?.dispose();
+  pano.material.dispose();
+  pano.sphere.dispose();
+  Object.assign(me, pano.back);
+  pano = null;
+  dirty = true;
+  $('panoBar').hidden = true;
+  document.body.classList.remove('pano');
+  $('cardPano').focus();
+}
+$('cardPano').onclick = () => openPano(shown);
+$('panoClose').onclick = closePano;
 
 // ---- map ----------------------------------------------------------------------
 const map = $('map'), mc = map.getContext('2d');
@@ -434,21 +486,31 @@ function frame(now) {
   if (!panel && !document.hidden && !$('fade').classList.contains('on')) {
     walkByInput(dt);
     if (route) followRoute(dt);
-    else if (stop < 0 || roaming) updateCardFromPosition();
+    else if (!pano && (stop < 0 || roaming)) updateCardFromPosition();
   }
   const changed = camera.position.x !== me.x || camera.position.z !== me.z ||
     camera.rotation.x !== me.pitch || camera.rotation.y !== me.yaw;
   if (moving && changed) {
     slowFrames = elapsed > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames >= 24 && pixelRatio > 0.85) {
-      pixelRatio = Math.max(0.85, pixelRatio - 0.25);
-      renderer.setPixelRatio(pixelRatio);
+    if (slowFrames >= 24) {
+      // first draw fewer pixels; if that is not enough, give up the shadows
+      if (pixelRatio > 0.85) {
+        pixelRatio = Math.max(0.85, pixelRatio - 0.25);
+        renderer.setPixelRatio(pixelRatio);
+      } else followSun.drop();
       slowFrames = 0;
     }
   }
   moving = changed;
   if ((!dirty && !changed) || document.hidden) return;
   dirty = false;
+  if (pano) {
+    camera.position.set(0, 0, 0);
+    camera.rotation.set(me.pitch, me.yaw, 0);
+    renderer.render(pano.scene, camera);
+    return;
+  }
+  followSun(me.x, me.z);
   camera.position.set(me.x, EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);
   renderer.render(scene, camera);
@@ -456,4 +518,4 @@ function frame(now) {
 }
 renderer.setAnimationLoop(frame);
 
-window.__tour = { me, blocked, PLACES, move };
+window.__tour = { me, blocked, PLACES, move, renderer, scene };
