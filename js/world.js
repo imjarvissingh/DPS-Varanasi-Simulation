@@ -211,7 +211,8 @@ export function buildWorld() {
 
   // ---- entrance facade ----------------------------------------------------
   block(-38, -10, -18, 0, 7.6);
-  block(18, -10, 46, 0, 7.6);
+  room(18, -10, 32, 0, 'n', 20);
+  block(32, -10, 46, 0, 7.6);
   room(-18, -10, -5, 0, 'e', -5);
   room(5, -10, 18, 0, 'w', -5);
   // porch over the open passage
@@ -241,6 +242,31 @@ export function buildWorld() {
   // infirmary: two beds and a cupboard
   for (const z of [-8.6, -3.2]) { box(13.5, z, 16.5, z + 1.4, 0.45, 0.65, C.white); box(16, z + 0.1, 16.4, z + 1.3, 0.65, 0.8, C.water); box(13.6, z + 0.1, 16.4, z + 1.3, 0, 0.45, C.metal); solid(13.5, z, 16.5, z + 1.4); }
   box(17.1, -6.2, 17.7, -5, 0, 2, C.white); box(17.05, -5.75, 17.1, -5.45, 1.2, 1.8, C.red); box(17.05, -5.9, 17.1, -5.3, 1.38, 1.62, C.red);
+
+  // ---- music, dance and art room ------------------------------------------
+  sign('संगीत · कला', 'Music · Art', 20, 3.4, -11.2, 0.45);
+  flat(23, -9.7, 31.7, -0.3, 0.08, C.wood);
+  box(31.6, -8.6, 31.68, -1.4, 0.4, 2.8, 0xbfdde6); // mirror wall
+  for (let z = -8.6; z <= -1.4; z += 1.8) box(31.56, z, 31.68, z + 0.05, 0.4, 2.8, C.metal);
+  table(29.4, -6.8, 30.1, -4.8, 0.9, C.dark); box(29.5, -6.75, 29.8, -4.85, 0.9, 0.93, C.white); // keyboard
+  for (const z of [-3.9, -3.0]) cyl(29.2, z, 0.3, 0.08, 0.6, C.maroon, 12, 0.23); // tabla
+  for (const [x, z, col] of [[27.6, -7.6, C.water], [27.6, -1.8, C.yellow]]) { // easels with canvases, facing the door side
+    box(x, z - 0.5, x + 0.08, z + 0.5, 0.9, 2.1, C.white); box(x + 0.08, z - 0.3, x + 0.16, z - 0.22, 0, 1.6, C.wood2); box(x + 0.08, z + 0.22, x + 0.16, z + 0.3, 0, 1.6, C.wood2);
+    box(x - 0.03, z - 0.25, x, z + 0.2, 1.25, 1.75, col); box(x - 0.04, z + 0.05, x - 0.01, z + 0.35, 1.1, 1.45, C.red);
+    solid(x, z - 0.5, x + 0.16, z + 0.5);
+  }
+
+  // ---- children's play area (position is a guess) ---------------------------
+  flat(-37, 2, -18, 18, 0.05, 0x5fae5a);
+  for (const x of [-34, -31]) for (const z of [6, 8]) cyl(x, z, 0.12, 0, 2, C.blue, 8);
+  box(-34, 6, -31, 8, 1.4, 1.55, C.red); box(-34.3, 5.7, -30.7, 8.3, 2.5, 2.65, C.yellow);
+  for (let i = 0; i < 8; i++) box(-31 + i * 0.4, 6.4, -30.6 + i * 0.4, 7.6, 1.3 - i * 0.17, 1.42 - i * 0.17, C.water); // slide
+  solid(-34.3, 5.7, -27.8, 8.3);
+  for (const x of [-26, -21]) cyl(x, 12, 0.1, 0, 2.6, C.red, 8);
+  box(-26, 11.92, -21, 12.08, 2.5, 2.65, C.red);
+  for (const x of [-24.6, -22.4]) { box(x - 0.35, 11.8, x + 0.35, 12.2, 0.55, 0.65, C.dark); box(x - 0.31, 11.98, x - 0.28, 12.02, 0.65, 2.5, C.metal); box(x + 0.28, 11.98, x + 0.31, 12.02, 0.65, 2.5, C.metal); }
+  solid(-26.1, 11.7, -20.9, 12.3);
+  sign('खेल क्षेत्र', 'Play area', -30, 4.4, 7, 0.7);
 
   // ---- courtyard ----------------------------------------------------------
   flat(-6, -42, 2, -26, 0.03, C.grass); flat(10, -30, 16, -16, 0.03, C.grass);

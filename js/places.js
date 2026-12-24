@@ -67,7 +67,13 @@ export const PLACES = [
     textEn: 'The website says Chromebooks support daily digital learning.',
   },
   {
-    id: 'auditorium', hi: 'सभागार', en: 'Auditorium', pos: [-5, -70], look: [-28, -70], path: [[19, -37], [12, -44], [9, -52], [3, -68]],
+    id: 'arts', hi: 'संगीत, नृत्य और कला कक्ष', en: 'Music, dance and art', pos: [23, -4.5], look: [31, -4.5], path: [[19, -37], [20, -12], [20, -7]],
+    zone: [18, -10, 32, 0], tag: 'sample',
+    textHi: 'नृत्य, संगीत, नाटक और चित्रकला के लिए विशेष कक्ष।',
+    textEn: 'Special rooms for dance, music, drama and visual art.',
+  },
+  {
+    id: 'auditorium', hi: 'सभागार', en: 'Auditorium', pos: [-5, -70], look: [-28, -70], path: [[20, -7], [20, -12], [10, -44], [9, -52], [3, -68]],
     zone: [-28, -92, -2, -56], tag: 'sample',
     textHi: 'नाटक, वार्षिक समारोह और शैक्षणिक गोष्ठियों के लिए बहु-उद्देशीय सभागार।',
     textEn: 'Multi-purpose auditorium for theatre, annual functions and seminars.',
@@ -107,6 +113,12 @@ export const PLACES = [
     zone: [38, -140, 72, -108], tag: 'sat',
     textHi: 'परिसर के उत्तरी भाग में कोर्ट।',
     textEn: 'Courts at the north side of the campus.',
+  },
+  {
+    id: 'play', hi: 'बच्चों का खेल क्षेत्र', en: 'Children’s play area', pos: [-23, 18], look: [-31, 7], path: null,
+    zone: [-38, 2, -18, 19], tag: 'guess',
+    textHi: 'झूलों और स्लाइड के साथ खेलने की खुली जगह।',
+    textEn: 'Open play space with swings and slides.',
   },
   {
     id: 'buses', hi: 'बस पार्किंग', en: 'School buses', pos: [-10, 36], look: [-30, 36], path: null,

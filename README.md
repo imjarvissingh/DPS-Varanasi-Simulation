@@ -26,7 +26,7 @@ npx serve .          # or: python3 -m http.server
 | Positions of blocks, courtyard, playground, sports hall, courts, bus yard | Estimated from the public satellite view. Heights and sizes are approximate |
 | Names of facilities and wings, card text | [dpsvaranasi.com](https://dpsvaranasi.com/), its e-brochure and public disclosure; the April 2003 date is from Wikipedia |
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
-| Swimming pool, amphitheatre and futsal positions | **Guesses.** To be confirmed |
+| Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
 
 All 3D shapes are drawn in code. No photos, map imagery or logo files are stored in this repository, and no student faces or names are used.
 
