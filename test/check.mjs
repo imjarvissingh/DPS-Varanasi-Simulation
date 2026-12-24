@@ -145,6 +145,16 @@ await page.keyboard.up('KeyW');
 const after = await page.evaluate(() => ({ ...window.__tour.me }));
 check(Math.hypot(after.x - before.x, after.z - before.z) > 0.3, 'keyboard walking did not move');
 
+// A device without 3D support gets a message and the video, not dead buttons.
+const plain = await browser.newPage({ viewport: { width: 390, height: 780 } });
+await plain.addInitScript(() => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); };
+});
+await plain.goto(page.url());
+await plain.waitForTimeout(1500);
+check(await plain.locator('#noWebgl').isVisible(), 'no message on a device without 3D');
+
 await browser.close();
 server.close();
 failures.push(...errors.map((e) => 'page error: ' + e));

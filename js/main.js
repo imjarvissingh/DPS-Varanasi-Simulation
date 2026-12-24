@@ -5,7 +5,15 @@ import { PLACES, TAGS, VIDEO } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  // no 3D on this device: say so and offer the video, instead of dead buttons
+  $('start').hidden = true;
+  $('noWebgl').hidden = false;
+  throw err;
+}
 let pixelRatio = Math.min(devicePixelRatio, 1.75), slowFrames = 0;
 renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);

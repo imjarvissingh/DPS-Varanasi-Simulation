@@ -53,6 +53,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b45309; outline-offs
 .panel ul { list-style: none; }
 .panel li { margin: 10px 0; }
 .big { display: block; width: 100%; min-height: 52px; margin-top: 12px; font-weight: 700; border: 2px solid #14532d; }
+a.big { text-align: center; text-decoration: none; padding: 14px 10px; border-radius: 12px; }
 .how { margin-top: 14px; font-size: 13px; }
 .note { margin-top: 10px; font-size: 12px; color: #6b7280; }
 .wide { max-width: 480px; }
