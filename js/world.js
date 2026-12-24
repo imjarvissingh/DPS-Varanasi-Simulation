@@ -38,7 +38,7 @@ export function buildWorld() {
     leaf: 0x4f8a3e, leaf2: 0x3d7434, trunk: 0x6b4f34, red: 0xa8382f, yellow: 0xf2b705,
     white: 0xfbfbf8, dark: 0x2e2e33, metal: 0x9aa3a8, blue: 0x2f6fb5, maroon: 0x7a2633,
     water: 0x48b5d6, floor: 0xe8ddc8, court: 0xb4503c, pink: 0xd9a7c4,
-    board: 0x24503a, teal: 0x2f7a66, carpet: 0x3f7a55, stage: 0x2c4a7c, orange: 0xd9822b, gold: 0xd4a72c,
+    board: 0x24503a, lining: 0xf6f3ea, tile: 0xd9d8d2, curtain: 0x1f5a3c, frame: 0xe8dcb8, beige: 0xc9a56b, brick: 0xa5694f, brass: 0xc8a14a, sage: 0xb9d3b0, ceiling: 0xe9e6dd, teal: 0x2f7a66, carpet: 0x3f7a55, stage: 0x2c4a7c, orange: 0xd9822b, gold: 0xd4a72c,
   };
 
   // ---- text ---------------------------------------------------------------
@@ -80,6 +80,33 @@ export function buildWorld() {
     scene.add(s);
   }
 
+  // ---- room fittings (drawn after the school's tour video) ----------------
+  // A small printed board. Low-resolution, to stay light on phones.
+  function plate(lines, x, y, z, wide, high, rot = 0, { bg = '#ffffff', fg = '#14532d' } = {}) {
+    lettering(lines, x, y, z, wide, high, rot, { bg, fg, w: 256, h: Math.max(32, Math.round(256 * high / wide)), size: 48 });
+  }
+  // A slab on a wall. face: the way it looks ('n' | 's' | 'e' | 'w'); a, b: along the wall.
+  function onWall(face, at, a, b, y1, y2, color, depth = 0.05) {
+    const out = face === 's' || face === 'e' ? 1 : -1;
+    const lo = Math.min(at, at + out * depth), hi = Math.max(at, at + out * depth);
+    if (face === 's' || face === 'n') box(a, lo, b, hi, y1, y2, color);
+    else box(lo, a, hi, b, y1, y2, color);
+  }
+  // Tall window with a cream frame, grille and green curtains.
+  function pane(face, at, c, w = 1.6) {
+    onWall(face, at, c - w / 2, c + w / 2, 1.0, 2.9, C.frame, 0.04);
+    onWall(face, at, c - w / 2 + 0.08, c + w / 2 - 0.08, 1.08, 2.82, 0xbfdde6, 0.06);
+    for (let k = 1; k < 4; k++) onWall(face, at, c - w / 2 + (k * w) / 4, c - w / 2 + (k * w) / 4 + 0.04, 1.08, 2.82, C.frame, 0.08);
+    for (const e of [c - w / 2 - 0.3, c + w / 2]) onWall(face, at, e, e + 0.3, 0.7, 3.1, C.curtain, 0.12);
+  }
+  // Ceiling tube light and fan.
+  function tube(x, z) { box(x - 0.7, z - 0.05, x + 0.7, z + 0.05, 3.68, 3.74, C.white); }
+  function fan(x, z) {
+    cyl(x, z, 0.04, 3.45, 3.8, C.dark, 6);
+    box(x - 0.8, z - 0.09, x + 0.8, z + 0.09, 3.42, 3.45, C.metal);
+    box(x - 0.09, z - 0.8, x + 0.09, z + 0.8, 3.42, 3.45, C.metal);
+  }
+
   // ---- generic pieces -----------------------------------------------------
   // A non-enterable building with rows of windows.
   function block(x1, z1, x2, z2, h, { solar = false, color = C.wall } = {}) {
@@ -107,7 +134,7 @@ export function buildWorld() {
     }
   }
   // An enterable room with one doorway. side: 'n' | 's' | 'e' | 'w'.
-  function room(x1, z1, x2, z2, side, at, { h = 3.8, upper = 7.6, floor = C.floor, doorW = 3, wall = C.wall } = {}) {
+  function room(x1, z1, x2, z2, side, at, { h = 3.8, upper = 7.6, floor = C.floor, doorW = 3, wall = C.wall, inner = C.lining } = {}) {
     const t = 0.3;
     flat(x1, z1, x2, z2, 0.06, floor);
     const run = (axis, fixed, a, b, open) => {
@@ -121,11 +148,23 @@ export function buildWorld() {
       piece(at + doorW / 2, b);
       piece(at - doorW / 2, at + doorW / 2, 2.8, h);
     };
+    // thin off-white lining on the inside faces, leaving the doorway clear
+    const line = (ax, fixed, a, b, open) => {
+      const panel = (p, q, y1, y2) => box(...(ax === 'x' ? [p, fixed, q, fixed + 0.02] : [fixed, p, fixed + 0.02, q]), y1, y2, inner);
+      if (!open) return panel(a, b, 0, h);
+      panel(a, at - doorW / 2, 0, h);
+      panel(at + doorW / 2, b, 0, h);
+      panel(at - doorW / 2, at + doorW / 2, 2.8, h);
+    };
+    line('x', z1 + t, x1 + t, x2 - t, side === 'n');
+    line('x', z2 - t - 0.02, x1 + t, x2 - t, side === 's');
+    line('z', x1 + t, z1 + t, z2 - t, side === 'w');
+    line('z', x2 - t - 0.02, z1 + t, z2 - t, side === 'e');
     run('x', z1, x1, x2, side === 'n');
     run('x', z2 - t, x1, x2, side === 's');
     run('z', x1, z1, z2, side === 'w');
     run('z', x2 - t, z1, z2, side === 'e');
-    box(x1, z1, x2, z2, h, h + 0.2, C.white);
+    box(x1, z1, x2, z2, h, h + 0.2, C.ceiling);
     if (upper > h + 0.2) {
       box(x1, z1, x2, z2, h + 0.2, upper, wall);
       windows(x1, z1, x2, z2, 4.6, upper);
@@ -234,12 +273,34 @@ export function buildWorld() {
   for (const x of [-10, -7.5, 7.5, 10]) pot(x, 2.4);
   sign('रिसेप्शन', 'Reception', -5.6, 3.3, -5, 0.45);
   sign('चिकित्सा कक्ष', 'Infirmary', 5.6, 3.3, -5, 0.45);
-  // reception: welcome board, desk, waiting seats
+  // reception: welcome board, desk, waiting benches, pinboards and certificates
   lettering(['स्वागत है · Welcome', 'DPS Varanasi'], -17.66, 2.3, -5, 5, 1.6, Math.PI / 2, { bg: '#14532d', fg: '#fff', size: 90 });
   box(-14.4, -6.8, -13.4, -3.2, 0, 1.05, C.wood2); box(-14.5, -6.9, -13.3, -3.1, 1.05, 1.12, C.wood);
   box(-14.1, -5.5, -14.0, -4.7, 1.2, 1.7, C.dark); solid(-14.4, -6.8, -13.4, -3.2);
-  for (const x of [-12.5, -11.5, -10.5, -9.5]) { chair(x, -8.9, C.maroon, 'w'); chair(x, -1.1, C.maroon, 'w'); }
+  for (const z of [-9.4, -1.0]) { // multi-seat metal benches along the walls
+    for (let x = -12.6; x < -7.4; x += 1.3) { box(x, z, x + 1.15, z + 0.55, 0.42, 0.55, C.dark); box(x, z < -5 ? z : z + 0.45, x + 1.15, z < -5 ? z + 0.1 : z + 0.55, 0.55, 1.05, C.dark); box(x + 0.1, z + 0.22, x + 0.2, z + 0.32, 0, 0.42, C.metal); box(x + 0.95, z + 0.22, x + 1.05, z + 0.32, 0, 0.42, C.metal); }
+    solid(-12.6, z, -7.3, z + 0.55);
+  }
+  for (const [x, face, at] of [[-13, 'n', -0.32], [-9.6, 'n', -0.32], [-13, 's', -9.68], [-9.6, 's', -9.68]]) { // pinboards with picture grids
+    onWall(face, at, x, x + 2.6, 1.3, 2.7, C.dark, 0.05);
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) onWall(face, at, x + 0.16 + i * 0.48, x + 0.52 + i * 0.48, 1.45 + j * 0.56, 1.85 + j * 0.56, [C.water, C.frame, C.sage, C.pink, C.white][(i + j * 2) % 5], 0.07);
+  }
+  for (const z of [-8.6, -7.4, -2.6, -1.4]) { onWall('e', -17.68, z, z + 0.7, 1.7, 2.5, C.brass, 0.04); onWall('e', -17.68, z + 0.08, z + 0.62, 1.78, 2.42, C.white, 0.06); }
   for (const z of [-8.4, -1.6]) { cyl(-16.5, z, 0.3, 0, 0.6, C.court, 8, 0.4); cyl(-16.5, z, 0.5, 0.6, 1.6, C.green, 7, 0.1); }
+  // entrance foyer: table and chairs on the left, benches and a bin on the right
+  table(-4.85, -9.6, -4.05, -7.2, 0.8, C.wood);
+  for (const z of [-9, -7.8]) { box(-3.95, z - 0.25, -3.55, z + 0.25, 0.42, 0.5, C.wood2); box(-3.62, z - 0.25, -3.55, z + 0.25, 0.5, 1.0, C.wood2); }
+  for (const z of [-8.2, -5.6]) { box(4.2, z, 4.85, z + 2, 0.42, 0.52, C.metal); box(4.75, z, 4.85, z + 2, 0.52, 1.0, C.metal); solid(4.2, z, 4.85, z + 2); }
+  cyl(4.5, -2.4, 0.3, 0, 0.8, C.metal, 12); solid(4.2, -2.7, 4.8, -2.1);
+  plate(['संबद्धता · AFFILIATION'], -4.97, 2.1, -2.2, 1.8, 1.1, Math.PI / 2);
+  plate(['सूचना · NOTICE'], 4.97, 2.1, -8.9, 1.6, 1.1, -Math.PI / 2);
+  for (let i = 0; i < 26; i++) box(-4.8 + i * 0.37, 0.02, -4.52 + i * 0.37, 0.06, 3.5 + (i % 3) * 0.18, 3.62 + (i % 3) * 0.18, [C.red, C.blue, C.green, C.orange, C.maroon][i % 5]); // painted signatures on the beam
+  box(-5, -0.02, 5, 0.02, 3.4, 4.2, C.lining);
+  // giant chess and snakes-and-ladders boards beside the porch
+  box(-10.2, 0.02, -7.2, 0.12, 0.5, 3.5, C.white);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) & 1) box(-10.2 + i * 0.375, 0.1, -9.825 + i * 0.375, 0.15, 0.5 + j * 0.375, 0.875 + j * 0.375, C.dark);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) box(7.2 + i * 0.5, 0.02, 7.7 + i * 0.5, 0.12, 0.5 + j * 0.5, 1.0 + j * 0.5, [C.yellow, C.sage, C.pink, C.water, C.white][(i * 2 + j) % 5]);
+  for (const [x, y, len, col] of [[7.6, 1.4, 1.7, C.green], [8.9, 0.9, 1.4, C.red]]) for (let k = 0; k < 8; k++) box(x + k * 0.14, 0.11, x + k * 0.14 + 0.18, 0.16, y + (k / 8) * len, y + (k / 8) * len + 0.2, col);
   // infirmary: two beds and a cupboard
   for (const z of [-8.6, -3.2]) { box(13.5, z, 16.5, z + 1.4, 0.45, 0.65, C.white); box(16, z + 0.1, 16.4, z + 1.3, 0.65, 0.8, C.water); box(13.6, z + 0.1, 16.4, z + 1.3, 0, 0.45, C.metal); solid(13.5, z, 16.5, z + 1.4); }
   box(17.1, -6.2, 17.7, -5, 0, 2, C.white); box(17.05, -5.75, 17.1, -5.45, 1.2, 1.8, C.red); box(17.05, -5.9, 17.1, -5.3, 1.38, 1.62, C.red);
@@ -282,17 +343,35 @@ export function buildWorld() {
   }
 
   // ---- music, dance and art room ------------------------------------------
-  sign('संगीत · कला', 'Music · Art', 20, 3.4, -11.2, 0.45);
-  flat(23, -9.7, 31.7, -0.3, 0.08, C.carpet);
-  box(31.6, -8.6, 31.68, -1.4, 0.4, 2.8, 0xbfdde6); // mirror wall
-  for (let z = -8.6; z <= -1.4; z += 1.8) box(31.56, z, 31.68, z + 0.05, 0.4, 2.8, C.metal);
-  table(29.4, -6.8, 30.1, -4.8, 0.9, C.dark); box(29.5, -6.75, 29.8, -4.85, 0.9, 0.93, C.white); // keyboard
-  for (const z of [-3.9, -3.0]) cyl(29.2, z, 0.3, 0.08, 0.6, C.maroon, 12, 0.23); // tabla
-  for (const [x, z, col] of [[27.6, -7.6, C.water], [27.6, -1.8, C.yellow]]) { // easels with canvases, facing the door side
-    box(x, z - 0.5, x + 0.08, z + 0.5, 0.9, 2.1, C.white); box(x + 0.08, z - 0.3, x + 0.16, z - 0.22, 0, 1.6, C.wood2); box(x + 0.08, z + 0.22, x + 0.16, z + 0.3, 0, 1.6, C.wood2);
-    box(x - 0.03, z - 0.25, x, z + 0.2, 1.25, 1.75, col); box(x - 0.04, z + 0.05, x - 0.01, z + 0.35, 1.1, 1.45, C.red);
-    solid(x, z - 0.5, x + 0.16, z + 0.5);
+  sign('संगीत · नृत्य · कला', 'Music · Dance · Art', 20, 3.4, -11.2, 0.45);
+  flat(23, -9.7, 31.7, -5.1, 0.08, C.carpet); // music side, green floor
+  flat(23, -5.1, 31.7, -0.3, 0.08, C.tile);   // dance side
+  flat(24.5, -4.3, 30.2, -1.1, 0.1, C.white); // practice mats
+  // music: keyboards on X-stands, a drum kit, tabla, curtained windows and a chart
+  for (const [x, z] of [[25.4, -8.6], [25.4, -6.6], [27.4, -8.6], [27.4, -6.6]]) {
+    box(x, z - 0.6, x + 0.35, z + 0.6, 0.82, 0.92, C.dark); box(x + 0.03, z - 0.55, x + 0.2, z + 0.55, 0.92, 0.94, C.white);
+    box(x + 0.14, z - 0.4, x + 0.2, z + 0.4, 0, 0.82, C.dark); solid(x, z - 0.6, x + 0.35, z + 0.6);
   }
+  cyl(30.4, -8.3, 0.55, 0.1, 0.75, C.maroon, 14); solid(29.85, -8.85, 30.95, -7.75);
+  for (const [dx, dz] of [[-0.7, 0.5], [-0.5, -0.6], [0.3, 0.9]]) { cyl(30.4 + dx, -8.3 + dz, 0.28, 0.7, 0.95, C.maroon, 12); cyl(30.4 + dx, -8.3 + dz, 0.03, 0, 0.7, C.metal, 5); }
+  cyl(30.1, -9.2, 0.4, 1.45, 1.48, C.brass, 16); cyl(30.1, -9.2, 0.025, 0, 1.45, C.metal, 5);
+  for (const z of [-6.4, -5.7]) cyl(30.6, z, 0.28, 0.08, 0.55, C.wood2, 12, 0.21); // tabla
+  for (const x of [24.2, 29.2]) pane('s', -9.68, x, 1.4);
+  plate(['संगीत से दुनिया रंगीन', 'Music makes the world colourful'], 26.6, 2.3, -9.64, 2.2, 1.3, 0, { bg: '#1d1d1f', fg: '#ffe8a3' });
+  onWall('w', 31.68, -9.4, -5.2, 1.5, 1.62, C.blue);
+  // dance: wooden-framed mirrors, the prayer banner, whiteboard, chalkboard, chair and low table
+  for (let x = 23.6; x < 31; x += 1.5) { onWall('n', -0.32, x, x + 1.3, 0.3, 2.7, C.wood2, 0.05); onWall('n', -0.32, x + 0.08, x + 1.22, 0.38, 2.62, 0xc8e2ea, 0.07); }
+  plate(['सरस्वती वन्दना'], 27.3, 3.2, -0.38, 6, 0.5, Math.PI, { bg: '#f7d774', fg: '#8a1f1f' });
+  onWall('w', 31.68, -4.6, -2.4, 0.9, 2.7, C.white); onWall('w', 31.68, -2.3, -0.7, 0.9, 2.7, C.board);
+  box(30.2, -3.9, 30.9, -2.5, 0, 0.55, C.curtain); solid(30.2, -3.9, 30.9, -2.5);
+  chair(30.4, -1.8, C.blue, 'e');
+  box(31.0, -5.0, 31.5, -4.5, 0, 1.0, C.frame); solid(31.0, -5.0, 31.5, -4.5);
+  // art corner: a work table with paper, paints and a water cup, and framed paintings
+  table(18.6, -3.2, 20.4, -1.4, 0.75, C.curtain);
+  box(18.9, -2.8, 19.5, -2.2, 0.75, 0.77, C.white); box(19.6, -2.0, 20.1, -1.7, 0.75, 0.8, C.red);
+  cyl(20.1, -2.7, 0.07, 0.75, 0.92, C.water, 8);
+  for (let i = 0; i < 4; i++) { const z = -5.2 + i * 1.2; onWall('e', 18.32, z, z + 0.85, 1.4, 2.5, C.dark, 0.04); onWall('e', 18.32, z + 0.07, z + 0.78, 1.47, 2.43, [C.water, C.orange, C.sage, C.pink][i], 0.06); }
+  solid(31.6, -9.7, 31.7, -0.3);
 
   // ---- children's play area (position is a guess) ---------------------------
   flat(-37, 2, -18, 18, 0.05, 0x5fae5a);
@@ -330,18 +409,28 @@ export function buildWorld() {
   room(-28, -46, -14, -24, 'e', -34);
   sign('कक्षा', 'Classroom', -13.2, 3.4, -17, 0.5);
   sign('पुस्तकालय', 'Library', -13.2, 3.4, -34, 0.5);
-  // classroom: board on the west wall, desks facing it
-  box(-27.68, -20.5, -27.6, -13.5, 0.9, 2.7, C.board);
-  lettering(['विद्या ददाति विनयम्', 'Knowledge gives humility'], -27.56, 1.8, -17, 6.6, 1.5, Math.PI / 2, { fg: '#e9f5ec', size: 80 });
-  table(-26.6, -13.6, -25.6, -12.2);
-  for (let x = -23.5; x <= -18; x += 2.2) for (const z of [-22, -19.6, -17, -14.4, -12]) {
-    table(x - 0.35, z - 0.6, x + 0.35, z + 0.6, 0.72, C.wood);
-    chair(x + 0.75, z, C.green, 'e');
+  // classroom: screen between a chalkboard and a bulletin board, dual desks
+  flat(-27.7, -23.7, -14.3, -10.3, 0.08, C.tile);
+  onWall('e', -27.68, -19.2, -14.8, 0.9, 2.8, C.dark, 0.08);
+  plate(['हमारी धरती', 'Protecting our Earth'], -27.56, 1.85, -17, 4.1, 1.7, Math.PI / 2, { bg: '#10131a', fg: '#d7f0ff' });
+  onWall('e', -27.68, -23.2, -19.5, 0.9, 2.8, C.board);
+  plate(['Strategy · Vocabulary · Reflection'], -27.6, 2.6, -21.35, 3.5, 0.3, Math.PI / 2, { bg: '#24503a', fg: '#eef6ee' });
+  onWall('e', -27.68, -14.4, -11.4, 1.0, 2.7, C.beige);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) onWall('e', -27.68, -14.2 + i * 0.7, -13.7 + i * 0.7, 1.2 + j * 0.7, 1.7 + j * 0.7, [C.white, C.pink, C.water, C.yellow][(i + j) % 4], 0.07);
+  for (const x of [-24.5, -20.5, -16.8]) pane('s', -23.68, x, 1.5);
+  box(-27.6, -10.9, -26.9, -10.35, 0, 2.1, C.red); box(-27.62, -10.92, -26.88, -10.33, 2.1, 2.18, C.wood); solid(-27.6, -10.9, -26.9, -10.35);
+  table(-26.4, -13.4, -25.4, -12.0);
+  for (let x = -23.4; x <= -18; x += 1.8) for (const z of [-21.8, -19.5, -14.5, -12.2]) {
+    table(x - 0.3, z - 0.75, x + 0.3, z + 0.75, 0.74, C.beige);
+    for (const d of [-0.38, 0.38]) chair(x + 0.7, z + d, C.wood, 'e');
   }
-  // library
+  for (const x of [-24, -19]) { fan(x, -17); tube(x, -21); tube(x, -13); }
+
+  // library: tall open shelves, portrait panels above, reading tables, magazine rack
+  flat(-27.7, -45.7, -14.3, -24.3, 0.08, C.tile);
   const spines = [C.red, C.blue, C.green, C.yellow, C.maroon, C.white];
   function shelf(x1, z1, x2, z2) {
-    box(x1, z1, x2, z2, 0, 2.4, C.wood2); solid(x1, z1, x2, z2);
+    box(x1, z1, x2, z2, 0, 2.4, C.beige); solid(x1, z1, x2, z2);
     const alongX = x2 - x1 > z2 - z1;
     const len = alongX ? x2 - x1 : z2 - z1;
     for (let lv = 0; lv < 4; lv++) for (let i = 0; i < Math.floor(len / 0.3) - 1; i++) {
@@ -353,10 +442,19 @@ export function buildWorld() {
   shelf(-27.6, -44, -27.1, -26);
   shelf(-26, -45.6, -16, -45.1);
   shelf(-26, -24.9, -16, -24.4);
+  for (let z = -43.6; z < -26.6; z += 1.3) { onWall('e', -27.68, z, z + 0.9, 2.6, 3.3, C.wood2); onWall('e', -27.68, z + 0.08, z + 0.82, 2.68, 3.22, C.frame, 0.07); }
   for (const z of [-40, -35.5, -31]) {
     table(-23.5, z - 0.9, -19.5, z + 0.9);
-    for (const x of [-22.6, -20.4]) { box(x - 0.25, z - 1.55, x + 0.25, z - 1.1, 0.42, 0.5, C.blue); box(x - 0.25, z + 1.1, x + 0.25, z + 1.55, 0.42, 0.5, C.blue); }
+    for (const x of [-22.6, -20.4]) for (const d of [-1, 1]) {
+      box(x - 0.25, z + d * 1.33 - 0.22, x + 0.25, z + d * 1.33 + 0.22, 0.42, 0.5, C.blue);
+      box(x - 0.25, z + d * 1.53 - 0.03, x + 0.25, z + d * 1.53 + 0.03, 0.5, 1.0, C.metal);
+      for (const lx of [-0.2, 0.17]) box(x + lx, z + d * 1.33, x + lx + 0.04, z + d * 1.33 + 0.04, 0, 0.42, C.metal);
+    }
   }
+  for (let k = 0; k < 3; k++) box(-17.6 + k * 0.3, -29, -17.3 + k * 0.3, -26.6, 0, 1.3 - k * 0.35, C.wood2); // magazine rack
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) box(-17.6 + k * 0.3, -28.9 + i * 0.46, -17.34 + k * 0.3, -28.55 + i * 0.46, 1.3 - k * 0.35, 1.34 - k * 0.35, spines[(i + k) % 5]);
+  solid(-17.6, -29, -16.7, -26.6);
+  for (const z of [-40, -32]) { fan(-21, z); tube(-24, z); tube(-18, z); }
 
   // ---- east wing: science and computer labs -------------------------------
   block(36, -46, 46, -10, 7.6, { solar: true });
@@ -364,24 +462,40 @@ export function buildWorld() {
   room(22, -46, 36, -28, 'w', -37);
   sign('विज्ञान लैब', 'Science lab', 21.2, 3.4, -19, 0.5);
   sign('कंप्यूटर लैब', 'Computer lab', 21.2, 3.4, -37, 0.5);
+  flat(22.3, -27.7, 35.7, -10.3, 0.08, C.tile);
   for (const z of [-24.5, -19, -13.5]) {
-    table(27, z - 0.8, 33, z + 0.8, 0.95, C.white);
-    for (let x = 27.6; x < 33; x += 1.1) {
-      cyl(x, z - 0.3, 0.14, 0.95, 1.2, [C.water, C.pink, C.yellow][Math.round(x) % 3], 8, 0.05);
-      cyl(x + 0.3, z + 0.35, 0.07, 0.95, 1.3, C.white, 8);
-    }
+    // white tiled island with a raised reagent shelf, taps and a sink
+    box(27, z - 0.8, 33, z + 0.8, 0, 0.9, C.lining); box(26.9, z - 0.85, 33.1, z + 0.85, 0.9, 0.97, C.white); solid(27, z - 0.8, 33, z + 0.8);
+    for (const x of [27.6, 30, 32.4]) box(x, z - 0.04, x + 0.06, z + 0.04, 0.97, 1.45, C.metal);
+    box(27.5, z - 0.16, 32.5, z + 0.16, 1.4, 1.46, C.wood);
+    for (let x = 27.9; x < 32.4; x += 0.55) cyl(x, z, 0.08, 1.46, 1.74, [C.water, C.brass, C.white, C.maroon][Math.round(x * 2) % 4], 8, 0.06);
+    for (const x of [28.6, 31.4]) { box(x - 0.25, z + 0.35, x + 0.25, z + 0.7, 0.975, 0.985, C.dark); cyl(x, z + 0.28, 0.03, 0.97, 1.25, C.brass, 6); box(x - 0.03, z + 0.26, x + 0.03, z + 0.46, 1.22, 1.27, C.brass); }
   }
-  box(35.6, -23, 35.68, -15, 1.1, 2.7, C.white);
-  lettering(['H₂O · CO₂ · NaCl', 'पहले सुरक्षा · Safety first'], 35.56, 1.9, -19, 6.5, 1.4, -Math.PI / 2, { size: 80 });
+  for (const x of [28.2, 30.4]) { // microscopes and specimen jars, biology side
+    box(x, -14.2, x + 0.25, -13.85, 0.97, 1.02, C.dark); box(x + 0.17, -14.08, x + 0.23, -13.98, 1.02, 1.3, C.dark); box(x + 0.02, -14.1, x + 0.2, -13.96, 1.27, 1.34, C.metal);
+    cyl(x + 0.8, -14.1, 0.09, 0.97, 1.32, 0xd9e8d0, 10);
+  }
+  onWall('w', 35.68, -23, -15, 0.9, 2.7, C.board);
+  box(28, -27.68, 31, -27.2, 0, 2, C.yellow); for (const y of [0.6, 1.2, 1.8]) box(28.05, -27.3, 30.95, -27.1, y, y + 0.05, C.wood2); solid(28, -27.68, 31, -27.1);
+  for (const x of [25, 29, 33]) pane('n', -10.32, x, 1.6);
+  for (const z of [-22, -16]) box(22.4, z, 35.6, z + 0.08, 3.4, 3.48, C.red); // overhead piping
+  for (const x of [27, 32]) { fan(x, -21.7); fan(x, -16.3); }
+  flat(22.3, -45.7, 35.7, -28.3, 0.08, C.tile);
   for (const z of [-43, -39, -35, -31]) {
-    table(28, z - 0.5, 34, z + 0.5);
+    table(28, z - 0.5, 34, z + 0.5, 0.75, 0xbdbdb4);
     for (const x of [29, 31, 33]) {
-      box(x - 0.1, z - 0.35, x, z + 0.35, 0.78, 1.25, C.dark);
-      box(x - 0.11, z - 0.3, x - 0.1, z + 0.3, 0.83, 1.2, C.water);
-      box(x - 0.55, z - 0.3, x - 0.2, z + 0.3, 0.75, 0.78, C.metal);
-      chair(x - 1.0, z, C.maroon, 'w');
+      box(x - 0.1, z - 0.35, x, z + 0.35, 0.86, 1.3, C.dark);
+      box(x - 0.11, z - 0.3, x - 0.1, z + 0.3, 0.9, 1.26, C.water);
+      box(x - 0.08, z - 0.04, x - 0.02, z + 0.04, 0.75, 0.86, C.dark);
+      box(x - 0.55, z - 0.3, x - 0.3, z + 0.3, 0.75, 0.78, C.metal);
+      box(x - 0.45, z + 0.34, x - 0.35, z + 0.42, 0.75, 0.79, C.dark);
+      chair(x - 1.0, z, C.dark, 'w');
     }
   }
+  for (const z of [-42.5, -37, -31.5]) pane('w', 35.68, z, 1.8);
+  for (const x of [25, 28.2, 31.4]) { onWall('n', -28.32, x, x + 2, 1.3, 2.6, C.frame); onWall('n', -28.32, x + 0.15, x + 1.85, 1.45, 2.45, C.white, 0.07); }
+  plate(['कंप्यूटर लैब-3', 'COMPUTER LAB-3'], 21.95, 2.0, -34.6, 1.6, 0.8, -Math.PI / 2, { bg: '#14532d', fg: '#fff' });
+  for (const x of [27, 32]) { fan(x, -37); tube(x, -42); tube(x, -32); }
 
   // ---- north block: auditorium and classrooms ------------------------------
   block(-28, -112, -2, -92, 7.6, { solar: true });
@@ -414,7 +528,7 @@ export function buildWorld() {
       if (Math.abs(x - 14) < 1.2) continue; // centre aisle
       const g = new THREE.BoxGeometry((Math.PI * r) / 15, 0.25 + i * 0.22, 0.9);
       g.rotateY(Math.PI / 2 - a); g.translate(x, (0.25 + i * 0.22) / 2, z);
-      push(g, i % 2 ? C.paving2 : C.wall2);
+      push(g, i % 2 ? C.brick : C.wall2);
     }
   }
   box(9, -95, 19, -90, 0, 0.4, C.wood); solid(9, -95, 19, -90);
@@ -426,10 +540,17 @@ export function buildWorld() {
   block(30, -112, 55, -80, 7.6, { solar: true });
   block(50, -80, 55, -56, 7.6);
   sign('कैफ़ेटेरिया', 'Cafeteria', 29.2, 3.6, -68, 0.6);
-  box(47.5, -77, 49, -59, 0, 1.1, C.wood2); solid(47.5, -77, 49, -59);
-  lettering(['ताज़ा जूस · नारियल पानी', 'Fresh juice · Coconut water'], 49.6, 2.7, -68, 9, 1.6, -Math.PI / 2, { bg: '#14532d', fg: '#fff', size: 80 });
+  // long pale-green ledge on the far wall with the food-care posters above it
+  flat(30.3, -79.7, 49.7, -56.3, 0.08, C.tile);
+  onWall('w', 49.68, -77, -59, 0.95, 1.05, C.sage, 0.6); solid(49.1, -77, 49.7, -59);
+  onWall('w', 49.68, -78, -58, 1.45, 1.52, C.metal);
+  const posters = [['भोजन का सम्मान', 'Respect food'], ['खाना बर्बाद न करें', "Please don't waste food"], ['थाली साफ़ रखें', 'Finish your plate'], ['बर्बादी रोकें', 'Stop waste']];
+  posters.forEach((t, i) => plate(t, 49.6, 2.4, -73.5 + i * 3.6, 2.4, 1.4, -Math.PI / 2, { bg: i % 2 ? '#f3e6c8' : '#5a3a24', fg: i % 2 ? '#5a3a24' : '#f3e6c8' }));
+  onWall('w', 49.68, -78.8, -77.8, 2.0, 2.5, C.dark, 0.15); // insect catcher
+  for (const y of [0.5, 1.2, 1.9]) box(47.6, -57.2, 49.6, -56.5, y, y + 0.05, C.dark); // metal rack
+  for (const x of [47.6, 49.55]) box(x, -57.2, x + 0.05, -56.5, 0, 2.2, C.dark); solid(47.6, -57.2, 49.6, -56.5);
   for (const [x, z] of [[36, -75], [40, -75], [44, -75], [36, -63], [40, -63], [44, -63], [41, -68]]) {
-    table(x - 0.8, z - 1.6, x + 0.8, z + 1.6);
+    table(x - 0.8, z - 1.6, x + 0.8, z + 1.6, 0.75, 0xe9e6dc);
     for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.orange, 'w'); chair(x + 1.3, z + dz, C.orange, 'e'); }
   }
 
@@ -444,10 +565,18 @@ export function buildWorld() {
   box(75, -74.05, 83, -73.95, 0.9, 1.6, C.white); solid(75, -74.1, 83, -73.9);
   for (const [x, z] of [[68, -80], [68, -73], [86, -80], [86, -73]]) { table(x, z, x + 4, z + 2.2, 0.76, C.blue); box(x + 1.95, z - 0.1, x + 2.05, z + 2.3, 0.76, 0.93, C.white); }
   for (const x of [69, 72.5, 85.5, 89]) {
-    table(x - 0.6, -65, x + 0.6, -63.8, 0.7, C.wood2);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) & 1) flat(x - 0.4 + i * 0.1, -64.8 + j * 0.1, x - 0.3 + i * 0.1, -64.7 + j * 0.1, 0.71, C.white);
-    chair(x - 1, -64.4, C.green, 'w'); chair(x + 1, -64.4, C.green, 'e');
+    table(x - 0.6, -65, x + 0.6, -63.8, 0.72, C.lining);
+    flat(x - 0.4, -64.8, x + 0.4, -64.0, 0.73, C.carpet);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) & 1) flat(x - 0.4 + i * 0.1, -64.8 + j * 0.1, x - 0.3 + i * 0.1, -64.7 + j * 0.1, 0.736, C.white);
+    chair(x - 1, -64.4, C.dark, 'w'); chair(x + 1, -64.4, C.dark, 'e');
   }
+  for (const x of [74.2, 83.8]) { // umpire chairs beside the net
+    for (const dx of [-0.3, 0.25]) for (const dz of [-0.3, 0.25]) box(x + dx, -74 + dz, x + dx + 0.05, -74 + dz + 0.05, 0, 1.7, C.dark);
+    box(x - 0.35, -74.35, x + 0.35, -73.65, 1.3, 1.4, C.white); box(x - 0.35, -74.35, x + 0.35, -74.27, 1.4, 2.0, C.white); solid(x - 0.35, -74.35, x + 0.35, -73.65);
+  }
+  plate(['नेट न छुएँ', 'Do not touch the net'], 74.2, 1.1, -73.6, 0.8, 0.45);
+  onWall('s', -85.66, 77.6, 80.4, 0, 2.5, C.white, 0.06); onWall('s', -85.66, 78.97, 79.03, 0, 2.5, C.metal, 0.09); onWall('s', -85.66, 77.6, 80.4, 2.6, 3.2, 0xbfdde6, 0.06);
+  for (const x of [68, 74, 84, 90]) for (const z of [-78, -66]) box(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 5.45, 5.55, C.white); // high-bay lights
 
   // ---- playground --------------------------------------------------------------
   flat(54, -50, 126, 56, 0.03, 0x7fae54);
@@ -479,10 +608,28 @@ export function buildWorld() {
   flat(80, -132, 112, -101, 0.04, C.paving);
   flat(84, -128, 108, -106, 0.07, C.water);
   solid(84, -128, 108, -106);
-  for (let z = -124.5; z < -108; z += 3.7) for (let x = 85; x < 107; x += 1.4) box(x, z, x + 0.7, z + 0.12, 0.07, 0.14, (Math.round(x) & 1) ? C.red : C.white);
-  for (const [a, b, c, d] of [[80, -133, 112, -132.7], [80, -132, 80.3, -100], [111.7, -132, 112, -100], [80, -100.3, 92, -100], [98, -100.3, 112, -100]]) {
-    box(a, b, c, d, 0, 1.3, C.blue); solid(a, b, c, d);
+  for (const [x1, z1, x2, z2, col] of [[87, -125, 92, -120, 0x6fc3a0], [94, -116, 100, -110, 0x8fc8d8], [101, -124, 105, -118, 0xe3c65a], [89, -113, 93, -109, 0xd99a5a]]) flat(x1, z1, x2, z2, 0.075, col); // shapes on the pool floor
+  for (let z = -124.5; z < -108; z += 3.7) for (let x = 85; x < 107; x += 1.4) box(x, z, x + 0.7, z + 0.12, 0.07, 0.14, (Math.round(x) & 1) ? C.orange : C.white);
+  for (let z = -126.4; z < -108; z += 3.1) box(108.3, z, 109.2, z + 0.8, 0.04, 0.55, C.white); // starting blocks
+  for (const z of [-126, -108.2]) for (const dz of [0, 0.5]) { box(84.0, z + dz, 84.08, z + dz + 0.06, 0.04, 0.95, C.metal); box(83.6, z + dz, 84.08, z + dz + 0.06, 0.89, 0.95, C.metal); }
+  for (const [a, b, c, d] of [[80, -133, 112, -132.7], [80, -132, 80.3, -100], [80, -100.3, 92, -100], [98, -100.3, 112, -100]]) {
+    box(a, b, c, d, 0, 0.8, C.wall2); solid(a, b, c, d);
+    const len = Math.max(c - a, d - b), alongX = c - a > d - b; // railing posts
+    for (let k = 0; k < len; k += 0.6) box(alongX ? a + k : a, alongX ? b : b + k, (alongX ? a + k : a) + 0.05, (alongX ? b : b + k) + 0.05, 0.8, 1.4, C.dark);
+    box(a, b, c, d, 1.4, 1.46, C.dark);
   }
+  // painted mural wall on the right: waves and fish
+  box(111.7, -132, 112, -100, 0, 3.2, C.water); solid(111.7, -132, 112, -100);
+  for (let z = -131.5; z < -101; z += 2.2) {
+    onWall('w', 111.7, z, z + 1.8, 0.5 + (Math.round(z) & 1) * 0.3, 0.8 + (Math.round(z) & 1) * 0.3, C.white, 0.04);
+    const col = [C.orange, C.yellow, C.pink, C.green][Math.abs(Math.round(z)) % 4], y = 1.5 + (Math.abs(Math.round(z * 3)) % 3) * 0.4;
+    onWall('w', 111.7, z + 0.4, z + 1.1, y, y + 0.4, col, 0.05); onWall('w', 111.7, z + 1.1, z + 1.35, y + 0.1, y + 0.3, col, 0.05); onWall('w', 111.7, z + 1.35, z + 1.55, y - 0.02, y + 0.42, col, 0.05);
+  }
+  // white tensile canopy on steel columns
+  const canopy = new THREE.CylinderGeometry(17, 17, 28, 20, 1, true, -Math.PI / 3, (2 * Math.PI) / 3);
+  canopy.rotateX(-Math.PI / 2); canopy.scale(1, 0.45, 1); canopy.translate(96, 1.0, -117);
+  scene.add(new THREE.Mesh(canopy, new THREE.MeshBasicMaterial({ color: C.ceiling, side: THREE.DoubleSide })));
+  for (const x of [81.6, 110.4]) for (let z = -130; z <= -103; z += 8.7) { cyl(x, z, 0.14, 0, 5, C.metal); solid(x - 0.15, z - 0.15, x + 0.15, z + 0.15); }
   sign('तरणताल', 'Swimming pool', 96, 4, -116);
 
   // ---- basketball courts ------------------------------------------------------
@@ -502,7 +649,8 @@ export function buildWorld() {
   // ---- merge and light ----------------------------------------------------------
   for (const [color, list] of buckets) {
     for (const g of list) g.deleteAttribute('uv');
-    const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, flatShading: true }));
+    const material = color === C.ceiling ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color, flatShading: true });
+    const mesh = new THREE.Mesh(mergeGeometries(list), material);
     scene.add(mesh);
     list.forEach((g) => g.dispose());
   }

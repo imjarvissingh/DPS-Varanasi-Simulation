@@ -95,7 +95,7 @@ export const PLACES = [
     textEn: 'Multi-purpose auditorium for theatre, annual functions and seminars.',
   },
   {
-    id: 'amphi', link: SITE + 'co-scholastic', hi: 'मुक्ताकाश मंच', en: 'Amphitheatre', pos: [14, -74], look: [14, -92], path: [[1, -70], [8, -72]],
+    id: 'amphi', video: 513, hi: 'मुक्ताकाश मंच', en: 'Amphitheatre', pos: [14, -74], look: [14, -92], path: [[1, -70], [8, -72]],
     zone: [3, -95, 26, -72], tag: 'guess',
     textHi: 'खुले आसमान के नीचे पढ़ाई और कार्यक्रमों के लिए।',
     textEn: 'Open-air space for outdoor learning and performances.',
@@ -119,10 +119,10 @@ export const PLACES = [
     textEn: 'Open field for cricket and football. The futsal ground’s spot is a guess.',
   },
   {
-    id: 'pool', link: SITE + 'sports-recreation', hi: 'तरणताल', en: 'Swimming pool', pos: [95, -97], look: [95, -120], path: [[68, -45], [98, -52], [98, -94]],
+    id: 'pool', video: 532, hi: 'तरणताल', en: 'Swimming pool', pos: [95, -97], look: [95, -120], path: [[68, -45], [98, -52], [98, -94]],
     zone: [78, -134, 112, -92], tag: 'guess',
-    textHi: 'स्कूल में स्विमिंग पूल है; परिसर में उसकी सही जगह की पुष्टि बाकी है।',
-    textEn: 'The school has a swimming pool; its exact spot on campus needs confirming.',
+    textHi: 'सफ़ेद छत के नीचे स्विमिंग पूल; परिसर में उसकी सही जगह की पुष्टि बाकी है।',
+    textEn: 'A pool under a white canopy; its exact spot on campus needs confirming.',
   },
   {
     id: 'courts', link: SITE + 'sports-recreation', hi: 'बास्केटबॉल कोर्ट', en: 'Basketball courts', pos: [60, -109], look: [55, -130], path: [[75, -98], [62, -104]],
