@@ -25,10 +25,12 @@ npx serve .          # or: python3 -m http.server
 | Gate, main building front with its two round towers, entrance porch | Drawn from public map photos of the school |
 | Positions of blocks, courtyard, playground, sports hall, courts, bus yard | Estimated from the public satellite view. Heights and sizes are approximate |
 | Names of facilities and wings, card text | [dpsvaranasi.com](https://dpsvaranasi.com/), its e-brochure and public disclosure; the April 2003 date is from Wikipedia |
+| Forecourt canopy, planters, porch roof, auditorium front, trophy cabinet, goals wall, peace pole, palms, room colours | Drawn after watching the school's own [tour video](https://www.youtube.com/watch?v=N0kLgf3xGmY) and footage |
+| `photos/aerial.webp`, `photos/front.webp` | Aerial frames from the school's own footage |
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
 | Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
 
-All 3D shapes are drawn in code. No photos, map imagery or logo files are stored in this repository, and no student faces or names are used.
+All 3D shapes are drawn in code. The only pictures stored here are the two aerial frames above; no map imagery or logo files, and no recognisable student faces or names. Card links open the school's public video (which does show students) or its website.
 
 ## Change the content
 
@@ -38,7 +40,7 @@ All 3D shapes are drawn in code. No photos, map imagery or logo files are stored
 ## Still needed
 
 - A campus plan or a marked-up map: which room and facility is where.
-- Photos of each place, without students, to shape the rooms.
+- Photos of each room without students, so the tour can show the real room beside the drawing.
 - The school's approval before the link is shared with parents.
 
 ## Check

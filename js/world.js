@@ -38,6 +38,7 @@ export function buildWorld() {
     leaf: 0x4f8a3e, leaf2: 0x3d7434, trunk: 0x6b4f34, red: 0xa8382f, yellow: 0xf2b705,
     white: 0xfbfbf8, dark: 0x2e2e33, metal: 0x9aa3a8, blue: 0x2f6fb5, maroon: 0x7a2633,
     water: 0x48b5d6, floor: 0xe8ddc8, court: 0xb4503c, pink: 0xd9a7c4,
+    board: 0x24503a, teal: 0x2f7a66, carpet: 0x3f7a55, stage: 0x2c4a7c, orange: 0xd9822b, gold: 0xd4a72c,
   };
 
   // ---- text ---------------------------------------------------------------
@@ -243,9 +244,46 @@ export function buildWorld() {
   for (const z of [-8.6, -3.2]) { box(13.5, z, 16.5, z + 1.4, 0.45, 0.65, C.white); box(16, z + 0.1, 16.4, z + 1.3, 0.65, 0.8, C.water); box(13.6, z + 0.1, 16.4, z + 1.3, 0, 0.45, C.metal); solid(13.5, z, 16.5, z + 1.4); }
   box(17.1, -6.2, 17.7, -5, 0, 2, C.white); box(17.05, -5.75, 17.1, -5.45, 1.2, 1.8, C.red); box(17.05, -5.9, 17.1, -5.3, 1.38, 1.62, C.red);
 
+  // ---- forecourt, as in the school's drone footage -------------------------
+  // long curved white canopy on the right of the forecourt
+  for (let z = 3; z < 31; z += 2) {
+    const r = new THREE.CylinderGeometry(2.6, 2.6, 1.95, 14, 1, true, -Math.PI / 2, Math.PI);
+    r.rotateX(-Math.PI / 2); r.scale(1, 0.3, 1); r.translate(10.6, 3.5, z + 1); push(r, C.drum);
+    box(8, z, 13.2, z + 0.12, 3.4, 3.52, C.metal);
+  }
+  for (const z of [3, 10, 17, 24, 30.8]) for (const x of [8, 13]) { box(x, z, x + 0.2, z + 0.2, 0, 3.5, C.white); solid(x, z, x + 0.2, z + 0.2); }
+  // covered walk from the gate, and stepped planters on both sides
+  box(8.2, 33, 11.4, 53.5, 2.9, 3.05, C.roof);
+  for (let z = 33.2; z < 54; z += 5) for (const x of [8.3, 11.1]) { box(x, z, x + 0.16, z + 0.16, 0, 2.9, C.metal); solid(x, z, x + 0.16, z + 0.16); }
+  for (const [x, dir] of [[-13, -1], [13.6, 1]]) {
+    for (let i = 0; i < 3; i++) {
+      const a = x + dir * i * 0.9, lo = Math.min(a, a + dir * 0.9);
+      box(lo, 10, lo + 0.9, 30, 0, 0.25 + i * 0.25, i % 2 ? C.paving2 : C.wall2);
+      for (let z = 11 + i; z < 29; z += 4) pot(lo + 0.45, z);
+    }
+    solid(Math.min(x, x + dir * 2.7), 10, Math.max(x, x + dir * 2.7), 30);
+  }
+  // green roof over the porch
+  box(-10, -0.6, 10, 2.3, 9.0, 9.25, C.teal);
+
+  // ---- trophy cabinet and goals wall (location is a guess) ------------------
+  const goals = ['#e5243b', '#dda63a', '#4c9f38', '#c5192d', '#ff3a21', '#26bde2', '#fcc30b', '#a21942', '#fd6925', '#dd1367', '#fd9d24', '#bf8b2e', '#3f7e44', '#0a97d9', '#56c02b', '#00689d', '#19486a'];
+  goals.forEach((bg, i) => {
+    const col = i % 9, row = Math.floor(i / 9);
+    // seen from the courtyard, so the numbers run towards the west
+    lettering([String(i + 1)], -6 - col * 0.9, 2.3 - row * 0.95, -10.04, 0.82, 0.86, Math.PI, { bg, fg: '#fff', size: 420 });
+  });
+  lettering(['सतत विकास लक्ष्य · Sustainable Development Goals'], -9.6, 3.1, -10.04, 8, 0.55, Math.PI, { bg: '#ffffff', fg: '#19486a', size: 50 });
+  box(-4.6, -10.6, -2.2, -10, 0, 0.8, C.wood2); box(-4.6, -10.12, -2.2, -10, 0.8, 2.8, C.wood2); box(-4.7, -10.65, -2.1, -10, 2.8, 2.95, C.wood); solid(-4.6, -10.6, -2.2, -10);
+  for (const x of [-4.6, -3.45, -2.3]) box(x, -10.6, x + 0.1, -10.52, 0.8, 2.8, C.wood);
+  for (const y of [1.0, 1.9]) {
+    box(-4.5, -10.55, -2.3, -10.12, y - 0.06, y, C.metal);
+    for (let x = -4.2; x < -2.4; x += 0.48) { cyl(x, -10.35, 0.06, y, y + 0.14, C.gold, 8); cyl(x, -10.35, 0.04, y + 0.14, y + 0.42, C.gold, 8, 0.15); }
+  }
+
   // ---- music, dance and art room ------------------------------------------
   sign('संगीत · कला', 'Music · Art', 20, 3.4, -11.2, 0.45);
-  flat(23, -9.7, 31.7, -0.3, 0.08, C.wood);
+  flat(23, -9.7, 31.7, -0.3, 0.08, C.carpet);
   box(31.6, -8.6, 31.68, -1.4, 0.4, 2.8, 0xbfdde6); // mirror wall
   for (let z = -8.6; z <= -1.4; z += 1.8) box(31.56, z, 31.68, z + 0.05, 0.4, 2.8, C.metal);
   table(29.4, -6.8, 30.1, -4.8, 0.9, C.dark); box(29.5, -6.75, 29.8, -4.85, 0.9, 0.93, C.white); // keyboard
@@ -259,11 +297,15 @@ export function buildWorld() {
   // ---- children's play area (position is a guess) ---------------------------
   flat(-37, 2, -18, 18, 0.05, 0x5fae5a);
   for (const x of [-34, -31]) for (const z of [6, 8]) cyl(x, z, 0.12, 0, 2, C.blue, 8);
-  box(-34, 6, -31, 8, 1.4, 1.55, C.red); box(-34.3, 5.7, -30.7, 8.3, 2.5, 2.65, C.yellow);
-  for (let i = 0; i < 8; i++) box(-31 + i * 0.4, 6.4, -30.6 + i * 0.4, 7.6, 1.3 - i * 0.17, 1.42 - i * 0.17, C.water); // slide
+  box(-34, 6, -31, 8, 1.4, 1.55, C.yellow); box(-34.3, 5.7, -30.7, 8.3, 2.5, 2.65, C.yellow);
+  for (let i = 0; i < 8; i++) box(-31 + i * 0.4, 6.4, -30.6 + i * 0.4, 7.6, 1.3 - i * 0.17, 1.42 - i * 0.17, C.red); // slide
   solid(-34.3, 5.7, -27.8, 8.3);
-  for (const x of [-26, -21]) cyl(x, 12, 0.1, 0, 2.6, C.red, 8);
-  box(-26, 11.92, -21, 12.08, 2.5, 2.65, C.red);
+  for (const x of [-26, -21]) cyl(x, 12, 0.1, 0, 2.6, C.blue, 8);
+  box(-26, 11.92, -21, 12.08, 2.5, 2.65, C.blue);
+  const tunnel = new THREE.CylinderGeometry(0.7, 0.7, 2.6, 14, 1, true);
+  tunnel.rotateZ(Math.PI / 2); tunnel.translate(-33, 0.7, 14.6); push(tunnel, C.yellow);
+  for (const x of [-34.3, -31.7]) { const rim = new THREE.TorusGeometry(0.7, 0.08, 6, 16); rim.rotateY(Math.PI / 2); rim.translate(x, 0.7, 14.6); push(rim, C.blue); }
+  solid(-34.4, 13.9, -31.6, 15.3);
   for (const x of [-24.6, -22.4]) { box(x - 0.35, 11.8, x + 0.35, 12.2, 0.55, 0.65, C.dark); box(x - 0.31, 11.98, x - 0.28, 12.02, 0.65, 2.5, C.metal); box(x + 0.28, 11.98, x + 0.31, 12.02, 0.65, 2.5, C.metal); }
   solid(-26.1, 11.7, -20.9, 12.3);
   sign('खेल क्षेत्र', 'Play area', -30, 4.4, 7, 0.7);
@@ -279,6 +321,8 @@ export function buildWorld() {
   for (const [x, z] of [[3, -39], [13, -39], [3, -29], [13, -29]]) { cyl(x, z, 0.2, 0, 6.4, C.metal); solid(x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
   for (const z of [-22, -41]) { box(-2, z, 1, z + 0.6, 0.35, 0.5, C.wood); box(-1.8, z + 0.1, 0.8, z + 0.5, 0, 0.35, C.metal); solid(-2, z, 1, z + 0.6); }
   sign('आँगन', 'Courtyard', 8, 4.4, -34);
+  box(-3.2, -24.2, -2.8, -23.8, 0, 2.3, C.white); box(-3.25, -24.25, -2.75, -23.75, 2.3, 2.45, C.green); solid(-3.2, -24.2, -2.8, -23.8);
+  lettering(['MAY', 'PEACE', 'PREVAIL', 'ON', 'EARTH'], -3, 1.35, -23.78, 0.38, 1.7, 0, { fg: '#14532d', size: 300 });
 
   // ---- west wing: classroom and library ----------------------------------
   block(-38, -46, -28, -10, 7.6, { solar: true });
@@ -287,7 +331,7 @@ export function buildWorld() {
   sign('कक्षा', 'Classroom', -13.2, 3.4, -17, 0.5);
   sign('पुस्तकालय', 'Library', -13.2, 3.4, -34, 0.5);
   // classroom: board on the west wall, desks facing it
-  box(-27.68, -20.5, -27.6, -13.5, 0.9, 2.7, C.dark);
+  box(-27.68, -20.5, -27.6, -13.5, 0.9, 2.7, C.board);
   lettering(['विद्या ददाति विनयम्', 'Knowledge gives humility'], -27.56, 1.8, -17, 6.6, 1.5, Math.PI / 2, { fg: '#e9f5ec', size: 80 });
   table(-26.6, -13.6, -25.6, -12.2);
   for (let x = -23.5; x <= -18; x += 2.2) for (const z of [-22, -19.6, -17, -14.4, -12]) {
@@ -321,7 +365,7 @@ export function buildWorld() {
   sign('विज्ञान लैब', 'Science lab', 21.2, 3.4, -19, 0.5);
   sign('कंप्यूटर लैब', 'Computer lab', 21.2, 3.4, -37, 0.5);
   for (const z of [-24.5, -19, -13.5]) {
-    table(27, z - 0.8, 33, z + 0.8, 0.95, C.dark);
+    table(27, z - 0.8, 33, z + 0.8, 0.95, C.white);
     for (let x = 27.6; x < 33; x += 1.1) {
       cyl(x, z - 0.3, 0.14, 0.95, 1.2, [C.water, C.pink, C.yellow][Math.round(x) % 3], 8, 0.05);
       cyl(x + 0.3, z + 0.35, 0.07, 0.95, 1.3, C.white, 8);
@@ -342,12 +386,19 @@ export function buildWorld() {
   // ---- north block: auditorium and classrooms ------------------------------
   block(-28, -112, -2, -92, 7.6, { solar: true });
   block(-38, -112, -28, -56, 7.6, { solar: true });
-  room(-28, -92, -2, -56, 'e', -70, { h: 6.5, upper: 6.5, doorW: 4, floor: C.maroon });
+  room(-28, -92, -2, -56, 'e', -70, { h: 6.5, upper: 6.5, doorW: 4, floor: C.stage });
   sign('सभागार', 'Auditorium', -1, 4, -70, 0.7);
-  box(-27.7, -84, -22, -60, 0, 0.8, C.wood2); solid(-27.7, -84, -22, -60);
-  for (const [a, b] of [[-84, -79], [-65, -60]]) for (let z = a; z < b; z += 0.5) box(-27.7, z, -27.3 - ((z * 2) & 1) * 0.15, z + 0.5, 0.8, 5.6, C.red);
-  box(-27.7, -84, -27.2, -60, 5.4, 6.2, C.maroon);
-  lettering(['वार्षिक समारोह', 'Annual Function'], -27.56, 3.5, -72, 9, 2.4, Math.PI / 2, { fg: '#ffe8a3', size: 100 });
+  box(-27.7, -84, -22, -60, 0, 0.8, C.wood); solid(-27.7, -84, -22, -60);
+  box(-22, -84, -21.9, -60, 0, 0.8, C.wood2);
+  for (const [a, b] of [[-84, -79], [-65, -60]]) for (let z = a; z < b; z += 1.2) box(-27.7, z, -27.3 + (Math.round(z) & 1) * 0.3, z + 0.9, 0.8, 5.0, C.dark);
+  for (const z of [-84.6, -60]) box(-22.2, z, -21.95, z + 0.6, 0.8, 5.0, C.red);
+  box(-27.7, -84.6, -21.9, -59.4, 5.0, 5.5, C.red); box(-21.92, -84.6, -21.86, -59.4, 4.92, 5.02, C.white);
+  lettering(['DPS Varanasi', 'वार्षिक समारोह · Annual Function'], -27.56, 2.9, -72, 11, 3.2, Math.PI / 2, { bg: '#f7f7f2', fg: '#14532d', size: 90 });
+  // outside of the hall: teal band, pediment and crest, as on the real building
+  box(-2.02, -92, -1.9, -56, 4.4, 5.9, C.teal);
+  const ped = new THREE.CylinderGeometry(1, 1, 0.3, 3);
+  ped.rotateZ(Math.PI / 2); ped.rotateX(-Math.PI / 2); ped.scale(1, 1.5, 9); ped.translate(-2.1, 7.3, -70); push(ped, C.wall);
+  const crest = new THREE.TorusGeometry(0.55, 0.11, 6, 18); crest.rotateY(Math.PI / 2); crest.translate(-1.9, 7.3, -70); push(crest, C.green);
   for (let x = -19; x <= -6; x += 1.7) for (let z = -88; z <= -59; z += 1.1) {
     if (Math.abs(z + 70) < 2) continue; // aisle from the door
     chair(x, z, C.red, 'e');
@@ -379,11 +430,12 @@ export function buildWorld() {
   lettering(['ताज़ा जूस · नारियल पानी', 'Fresh juice · Coconut water'], 49.6, 2.7, -68, 9, 1.6, -Math.PI / 2, { bg: '#14532d', fg: '#fff', size: 80 });
   for (const [x, z] of [[36, -75], [40, -75], [44, -75], [36, -63], [40, -63], [44, -63], [41, -68]]) {
     table(x - 0.8, z - 1.6, x + 0.8, z + 1.6);
-    for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.blue, 'w'); chair(x + 1.3, z + dz, C.blue, 'e'); }
+    for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.orange, 'w'); chair(x + 1.3, z + dz, C.orange, 'e'); }
   }
 
   // ---- indoor sports hall ----------------------------------------------------
-  room(66, -86, 92, -58, 's', 79, { h: 5.6, upper: 5.6, doorW: 4, floor: 0x3f7f5c, wall: C.white });
+  room(66, -86, 92, -58, 's', 79, { h: 5.6, upper: 5.6, doorW: 4, floor: C.court, wall: C.white });
+  for (const r of [[66.3, -85.7, 91.7, -85.66], [66.3, -85.7, 66.34, -58.3], [91.66, -85.7, 91.7, -58.3], [66.3, -58.34, 77, -58.3], [81, -58.34, 91.7, -58.3]]) box(...r, 0, 2.4, C.teal);
   const vault = new THREE.CylinderGeometry(13.3, 13.3, 28, 24, 1, true, -Math.PI / 2, Math.PI);
   vault.rotateX(-Math.PI / 2); vault.scale(1, 0.25, 1); vault.translate(79, 5.8, -72); push(vault, C.roof);
   sign('इंडोर खेल', 'Indoor sports', 79, 4.6, -57, 0.7);
@@ -400,6 +452,12 @@ export function buildWorld() {
   // ---- playground --------------------------------------------------------------
   flat(54, -50, 126, 56, 0.03, 0x7fae54);
   flat(78, -28, 81, -8, 0.05, C.soil);
+  for (let z = -46; z <= 8; z += 6) {
+    if (Math.abs(z + 2) < 3) continue; // flag
+    cyl(55.2, z, 0.3, 0, 0.9, C.red, 8, 0.24); cyl(55.2, z, 0.22, 0.9, 6.2, C.paving2, 8, 0.14);
+    for (let k = 0; k < 6; k++) { const leaf = new THREE.ConeGeometry(0.28, 2.4, 4); leaf.rotateZ(Math.PI / 2 + 0.45); leaf.translate(1.05, -0.1, 0); leaf.rotateY((k * Math.PI) / 3); leaf.translate(55.2, 6.3, z); push(leaf, C.leaf); }
+    solid(54.95, z - 0.25, 55.45, z + 0.25);
+  }
   for (const z of [-27.5, -8.6]) for (const x of [79.1, 79.45, 79.8]) box(x, z, x + 0.08, z + 0.08, 0, 0.75, C.white);
   for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2; cyl(79.5 + Math.cos(a) * 22, -18 + Math.sin(a) * 28, 0.2, 0, 0.12, C.white, 6); }
   function goal(x, z1, z2) {

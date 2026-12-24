@@ -19,11 +19,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b45309; outline-offs
 #card h3 { font-size: 13px; font-weight: 600; color: #14532d; }
 #card p { margin-top: 4px; font-size: 14px; }
 .en { color: #4b5563; }
+#cardPhoto { display: block; margin-top: 6px; }
+#cardImg { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 10px; }
+#cardLink { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #14532d; color: #fff; font-size: 12.5px; text-align: center; text-decoration: none; }
 #cardClose { position: absolute; top: 4px; right: 6px; width: 34px; height: 34px; background: none; font-size: 22px; }
 .tag { display: inline-block; margin-top: 8px; font-size: 11.5px; padding: 3px 8px; border-radius: 20px; }
 .tag.web { background: #dcfce7; color: #14532d; }
 .tag.sat { background: #dbeafe; color: #1e3a8a; }
-.tag.sample { background: #fef3c7; color: #92400e; }
+.tag.sample, .tag.video { background: #fef3c7; color: #92400e; }
 .tag.guess { background: #fee2e2; color: #991b1b; }
 
 #bar { position: fixed; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }

@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shots = process.argv[2];
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^\/+/, '') || 'index.html';
@@ -73,6 +73,10 @@ for (const [i, p] of places.entries()) {
   await page.locator('#mapList button').nth(i).click();
   await page.waitForTimeout(700);
   check(await page.locator('#cardSub').innerText() === p.en, `${p.id}: card not shown after map jump`);
+  check(await page.locator('#cardLink').isVisible(), `${p.id}: no video or photo link on the card`);
+  if (await page.locator('#cardPhoto').isVisible()) {
+    check(await page.locator('#cardImg').evaluate((i) => i.complete && i.naturalWidth > 0), `${p.id}: photo did not load`);
+  }
   await shot(`${String(i + 2).padStart(2, '0')}-${p.id}`);
 }
 

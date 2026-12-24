@@ -1,7 +1,7 @@
 // Camera, controls, guided tour, map and place cards.
 import * as THREE from 'three';
 import { buildWorld, BOUNDS } from './world.js';
-import { PLACES, TAGS } from './places.js';
+import { PLACES, TAGS, VIDEO } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -51,6 +51,17 @@ function showCard(p) {
   $('cardEn').textContent = p.textEn;
   $('cardTag').textContent = TAGS[p.tag];
   $('cardTag').className = 'tag ' + p.tag;
+  $('cardPhoto').hidden = !p.photo;
+  if (p.photo) { $('cardImg').src = p.photo; $('cardPhoto').href = p.photo; }
+  const href = p.video !== undefined ? `${VIDEO}&t=${p.video}s` : p.link;
+  $('cardLink').hidden = !href;
+  if (href) {
+    $('cardLink').href = href;
+    $('cardLink').textContent = p.video !== undefined
+      ? `▶ स्कूल के वीडियो में देखें · See it in the school’s video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')})`
+      : '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
+  }
+  $('card').scrollTop = 0;
   $('card').hidden = false;
 }
 function hideCard() { shown = null; $('card').hidden = true; }
@@ -70,8 +81,7 @@ let route = null;    // points still to walk
 function place(p) {
   [me.x, me.z] = p.pos;
   me.yaw = yawTo(me.x, me.z, ...p.look);
-  // look up a little outdoors at the gate and facade, so the card does not hide them
-  me.pitch = p.id === 'gate' ? 0.2 : p.id === 'entrance' ? 0.12 : -0.1;
+  me.pitch = p.pitch ?? -0.1;
 }
 let jumping = 0;
 function jump(p, done) {
