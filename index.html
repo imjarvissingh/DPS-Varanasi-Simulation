@@ -3,74 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>DPS Varanasi virtual visit (draft)</title>
 <meta name="claude:search" content="A draft 3D walk-through of the DPS Varanasi campus for parents, with Hindi and English labels. Walk with an on-screen joystick or keyboard, take a guided tour, or jump to places from a map. A virtual school visit or campus tour; a preview that the school has not yet approved.">
+<link rel="modulepreload" href="./vendor/three.core.min.js">
+<link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view" aria-label="3D view of the campus"></canvas>
+<main id="visit" inert>
+<div id="location" role="status" class="sr"></div>
+<canvas id="view" lang="en" role="img" aria-label="3D view of the campus"></canvas>
 
 <header id="top">
   <div id="brand">
     <b>DPS Varanasi · वर्चुअल भ्रमण</b>
     <span>Draft · not yet checked by the school<br>मसौदा · स्कूल ने अभी जाँचा नहीं</span>
   </div>
-  <button id="aboutBtn" class="round" aria-label="About this preview">i</button>
+  <button id="aboutBtn" class="round" aria-label="मदद और जानकारी · Help and about">?</button>
 </header>
 
-<div id="card" hidden>
-  <button id="cardClose" aria-label="Close">×</button>
-  <h2 id="cardTitle"></h2>
-  <h3 id="cardSub"></h3>
+<div id="card" role="region" aria-labelledby="cardTitle cardSub" hidden>
+  <button id="cardClose" aria-label="बंद करें · Close">×</button>
+  <h2 tabindex="-1" id="cardTitle"></h2>
+  <h3 id="cardSub" lang="en"></h3>
   <button id="cardMore">विवरण · Details ▾</button>
   <div id="cardPhoto" hidden><img id="cardImg" alt="स्कूल के अपने वीडियो से · From the school's own footage"></div>
   <p id="cardHi"></p>
-  <p id="cardEn" class="en"></p>
+  <p id="cardEn" lang="en" class="en"></p>
   <div id="cardTag" class="tag"></div>
   <a id="cardLink" target="_blank" rel="noopener" hidden></a>
 </div>
 
-<div id="stick" aria-label="चलने का पैड · Walking pad"><span>चलें<br>Walk</span><div id="knob"></div></div>
+<div id="stick" aria-hidden="true"><span>चलें<br>Walk</span><div id="knob"></div></div>
 <div id="keys">⌨️ W A S D या तीर · arrows: चलें walk<br>🖱️ खींचें drag: देखें look</div>
 
-<nav id="bar">
+<button id="miniBtn" aria-label="बड़ा नक्शा खोलें · Open full map">
+  <canvas id="mini" width="222" height="258" aria-hidden="true"></canvas>
+</button>
+<nav id="bar" aria-label="भ्रमण · Visit">
   <button id="mapBtn">🗺️<span>नक्शा Map</span></button>
   <button id="prevBtn" hidden>◀<span>पीछे Back</span></button>
   <button id="tourBtn" class="primary">▶<span id="tourLabel">टूर Tour</span></button>
-  <button id="exitBtn" hidden>🚶<span>खुद घूमें</span></button>
+  <button id="exitBtn" hidden>🚶<span>छोड़ें Exit</span></button>
 </nav>
+</main>
 
-<div id="start" class="overlay">
+<div id="start" role="dialog" aria-modal="true" aria-labelledby="welcome" class="overlay">
   <div class="panel">
-    <h1>अपने बच्चे का स्कूल घर बैठे देखें</h1>
-    <p class="en">Visit DPS Varanasi from home</p>
-    <button id="startWalk" class="big primary">🚶 खुद घूमें · Walk yourself</button>
-    <button id="startTour" class="big">▶ गाइडेड टूर · Guided tour</button>
-    <p class="how">नीचे बाएँ गोल पैड से चलें, देखने के लिए स्क्रीन खिसकाएँ।<br>Move with the round pad, drag to look. Keyboard: W A S D or arrows.</p>
+    <h1 id="welcome">अपने बच्चे का स्कूल घर बैठे देखें</h1>
+    <p class="en" lang="en">Visit DPS Varanasi from home</p>
+    <p id="loading" role="status">तैयारी हो रही है… · Loading…</p>
+    <button disabled id="startWalk" class="big primary">🚶 खुद घूमें · Explore on your own</button>
+    <button disabled id="startTour" class="big">▶ गाइडेड टूर · Guided tour</button>
+    <div id="instructions" class="how">
+      <p>चलने के लिए नीचे बायाँ गोला खींचें। देखने के लिए दाईं ओर उँगली फेरें।</p>
+      <p lang="en">Drag the lower-left pad to walk. Swipe on the right to look around.</p>
+      <p>कहीं जाने के लिए छोटे नक्शे पर बिंदु या बड़े नक्शे में नाम चुनें। टूर में आगे बढ़ने के लिए ▶ दबाएँ।</p>
+      <p lang="en">Tap a dot on the mini map or choose a name in Map to go there. In the tour, press ▶ for the next stop.</p>
+      <p>कीबोर्ड · Keyboard<br>WASD चलें / move · ← → मुड़ें / turn · R/F ऊपर–नीचे देखें / look up or down</p>
+    </div>
     <p class="note">यह एक मसौदा है। बाहरी ढाँचा नक्शे के आधार पर बनाया गया है; कमरे केवल नमूना हैं।<br>Draft: the outline follows the satellite map and the school's footage; rooms are samples, not photos.</p>
   </div>
 </div>
 
-<div id="noWebgl" class="overlay" hidden>
+<div id="noWebgl" role="dialog" aria-modal="true" aria-labelledby="fallback" class="overlay" hidden>
   <div class="panel">
-    <h1>इस फ़ोन या ब्राउज़र पर 3D नहीं खुल पा रहा</h1>
-    <p class="en">This phone or browser cannot show the 3D view.</p>
+    <h1 id="fallback">इस फ़ोन या ब्राउज़र पर 3D नहीं खुल पा रहा</h1>
+    <p class="en" lang="en">This phone or browser cannot show the 3D view.</p>
     <a class="big primary" href="https://www.youtube.com/watch?v=N0kLgf3xGmY" target="_blank" rel="noopener">▶ स्कूल टूर वीडियो देखें · Watch the school’s tour video</a>
   </div>
 </div>
 
-<div id="mapPanel" class="overlay" hidden>
+<div id="mapPanel" role="dialog" aria-modal="true" aria-labelledby="mapTitle" class="overlay" hidden>
   <div class="panel wide">
-    <div class="head"><b>नक्शा · Map</b><button id="mapClose" class="round" aria-label="Close map">×</button></div>
-    <canvas id="map" width="740" height="860"></canvas>
+    <div class="head"><b id="mapTitle">नक्शा · Map</b><button id="mapClose" class="round" aria-label="नक्शा बंद करें · Close map">×</button></div>
+    <p class="legend">लाल तीर आपकी दिशा दिखाता है। नंबर या नाम चुनें।<br><span lang="en">The red arrow shows your heading. Tap a number or name to visit. Approximate layout.</span></p>
+    <canvas aria-hidden="true" id="map" width="740" height="860"></canvas>
     <div id="mapList"></div>
   </div>
 </div>
 
-<div id="about" class="overlay" hidden>
+<div id="about" role="dialog" aria-modal="true" aria-labelledby="helpTitle" class="overlay" hidden>
   <div class="panel">
-    <div class="head"><b>इस पूर्वावलोकन के बारे में · About</b><button id="aboutClose" class="round" aria-label="Close">×</button></div>
+    <div class="head"><b id="helpTitle">मदद और जानकारी · Help &amp; about</b><button id="aboutClose" class="round" aria-label="बंद करें · Close">×</button></div>
     <ul>
       <li><b>वास्तविक · Real:</b> सुविधाओं के नाम स्कूल की वेबसाइट, ई-ब्रोशर और सार्वजनिक जानकारी से। Facility names come from the school's website, e-brochure and public disclosure.</li>
       <li><b>नक्शे से · From the map:</b> गेट, इमारतों, आँगन, मैदान और कोर्ट की अनुमानित जगह सैटेलाइट दृश्य से। Approximate positions from the satellite view.</li>

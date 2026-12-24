@@ -3,25 +3,29 @@ import * as THREE from 'three';
 import { buildWorld, BOUNDS } from './world.js';
 import { PLACES, TAGS, VIDEO } from './places.js';
 
+import { movement } from './movement.js';
+
+const mobile = matchMedia('(pointer: coarse)').matches;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile });
 } catch (err) {
   // no 3D on this device: say so and offer the video, instead of dead buttons
   $('start').hidden = true;
   $('noWebgl').hidden = false;
   throw err;
 }
-let pixelRatio = Math.min(devicePixelRatio, 1.75), slowFrames = 0;
+let pixelRatio = Math.min(devicePixelRatio, mobile ? 1.25 : 1.75), slowFrames = 0;
 renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
 camera.rotation.order = 'YXZ';
 
-const { scene, colliders, blocks } = buildWorld();
+const { scene, colliders, blocks } = buildWorld(mobile);
 
-const EYE = 1.65, RADIUS = 0.35;
+const EYE = 1.65;
 const me = { x: 0, z: 70, yaw: 0, pitch: 0.06 };
 
 function resize() {
@@ -37,24 +41,18 @@ resize();
 
 const yawTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
-function blocked(x, z) {
-  if (x < BOUNDS.x1 || x > BOUNDS.x2 || z < BOUNDS.z1 || z > BOUNDS.z2) return true;
-  return colliders.some(([x1, z1, x2, z2]) => x > x1 - RADIUS && x < x2 + RADIUS && z > z1 - RADIUS && z < z2 + RADIUS);
-}
-function move(dx, dz) {
-  // small steps so a fast frame cannot pass through a wall
-  const n = Math.ceil(Math.hypot(dx, dz) / 0.2) || 1;
-  for (let i = 0; i < n; i++) {
-    if (!blocked(me.x + dx / n, me.z)) me.x += dx / n;
-    if (!blocked(me.x, me.z + dz / n)) me.z += dz / n;
-  }
-}
+const { blocked, move } = movement(me, BOUNDS, colliders);
 
 // ---- place cards --------------------------------------------------------------
 let shown = null, dismissed = null;
 // mini = only the name and a "Details" button, so walking keeps a clear view
 function showCard(p, mini = false) {
   shown = p;
+  $('location').replaceChildren(p.hi + ' · ');
+  const english = document.createElement('span');
+  english.lang = 'en';
+  english.textContent = p.en;
+  $('location').append(english);
   $('card').classList.toggle('mini', mini);
   $('cardTitle').textContent = p.hi;
   $('cardSub').textContent = p.en;
@@ -75,9 +73,12 @@ function showCard(p, mini = false) {
   $('card').scrollTop = 0;
   $('card').hidden = false;
 }
-function hideCard() { shown = null; $('card').hidden = true; }
+function hideCard() { shown = null; $('location').textContent = ''; $('card').hidden = true; }
 $('cardClose').onclick = () => { dismissed = shown; hideCard(); };
-$('cardMore').onclick = () => $('card').classList.remove('mini');
+$('cardMore').onclick = () => {
+  $('card').classList.remove('mini');
+  $('cardTitle').focus();
+};
 
 function updateCardFromPosition() {
   const here = PLACES.find(({ zone: [x1, z1, x2, z2] }) => me.x >= x1 && me.x <= x2 && me.z >= z1 && me.z <= z2) || null;
@@ -101,6 +102,13 @@ function jump(p, done) {
   const token = ++jumping;
   route = null;
   roaming = false;
+  resetInput();
+  if (reduced.matches) {
+    $('fade').classList.remove('on');
+    place(p);
+    done?.();
+    return;
+  }
   $('fade').classList.add('on');
   setTimeout(() => {
     if (token !== jumping) return;
@@ -111,8 +119,9 @@ function jump(p, done) {
 }
 
 function goStop(i) {
+  resetInput();
   const from = PLACES[stop], to = PLACES[i];
-  const walkable = to.path && i === stop + 1 && from && Math.hypot(me.x - from.pos[0], me.z - from.pos[1]) < 1.5;
+  const walkable = !reduced.matches && to.path && i === stop + 1 && from && Math.hypot(me.x - from.pos[0], me.z - from.pos[1]) < 0.001;
   stop = i;
   roaming = false;
   updateTourButtons();
@@ -128,11 +137,11 @@ function updateTourButtons() {
   const on = stop >= 0;
   $('prevBtn').hidden = !on || stop === 0;
   $('exitBtn').hidden = !on;
-  $('mapBtn').hidden = on && innerWidth < 380;
   document.body.classList.toggle('touring', on);
-  $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `आगे ${stop + 1}/${PLACES.length}`;
+  $('tourBtn').setAttribute('aria-label', !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : 'आगे Next · ' + (stop + 1) + '/' + PLACES.length);
+  $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `Next ${stop + 1}/${PLACES.length}`;
 }
-function endTour() { stop = -1; route = null; updateTourButtons(); }
+function endTour() { jumping++; $('fade').classList.remove('on'); stop = -1; route = null; updateTourButtons(); }
 function freeWalk() {
   endTour();
   roaming = true;
@@ -151,43 +160,87 @@ function followRoute(dt) {
   const dx = tx - me.x, dz = tz - me.z, d = Math.hypot(dx, dz), step = 9 * dt;
   const turn = (target, rate) => {
     const diff = Math.atan2(Math.sin(target - me.yaw), Math.cos(target - me.yaw));
-    me.yaw += diff * Math.min(1, rate * dt);
+    me.yaw += diff * (1 - Math.exp(-rate * dt));
   };
   if (d <= step) {
     me.x = tx; me.z = tz;
     route.shift();
-    if (!route.length) { me.yaw = yawTo(me.x, me.z, ...PLACES[stop].look); arrive(); }
+    if (!route.length) { place(PLACES[stop]); arrive(); }
     return;
   }
   me.x += (dx / d) * step; me.z += (dz / d) * step;
-  turn(yawTo(me.x, me.z, tx, tz), 6);
-  me.pitch += (-0.04 - me.pitch) * Math.min(1, 3 * dt);
+  const approaching = route.length === 1 && d < 6;
+  const target = approaching ? yawTo(tx, tz, ...PLACES[stop].look) : yawTo(me.x, me.z, tx, tz);
+  turn(target, 6);
+  const pitch = approaching ? (PLACES[stop].pitch ?? -0.1) : -0.04;
+  me.pitch += (pitch - me.pitch) * (1 - Math.exp(-6 * dt));
 }
 
 // ---- input --------------------------------------------------------------------
 const keys = new Set();
+let panel = $('start');
+let opener;
+function openPanel(id) {
+  resetInput();
+  opener = document.activeElement;
+  panel = $(id);
+  $('visit').inert = true;
+  panel.hidden = false;
+  panel.querySelector('button').focus();
+}
+function closePanel() {
+  panel.hidden = true;
+  panel = null;
+  $('visit').inert = false;
+  opener?.focus();
+}
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { $('mapPanel').hidden = true; $('about').hidden = true; }
+  if (panel) {
+    if (e.key === 'Tab') {
+      const items = [...panel.querySelectorAll('button:not(:disabled), a[href]')];
+      const first = items[0], last = items.at(-1);
+      if (document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+    }
+    if (e.key === 'Escape' && panel !== $('start')) closePanel();
+    return;
+  }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest('#card') && e.code.startsWith('Arrow')) return;
+  if (e.code.startsWith('Arrow')) e.preventDefault();
   keys.add(e.code);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+let forward = 0, right = 0, pan = 0, tilt = 0;
+function resetInput() {
+  keys.clear();
+  walk = look = null;
+  forward = right = pan = tilt = stickVec.x = stickVec.y = 0;
+  padHome();
+}
+addEventListener('blur', resetInput);
+document.addEventListener('visibilitychange', resetInput);
+addEventListener('resize', resetInput);
 
 let walk = null, look = null; // active pointers
 const stickVec = { x: 0, y: 0 };
 function takeControl() {
-  if (route) { route = null; showCard(PLACES[stop], true); }
+  if (stop >= 0 || $('fade').classList.contains('on')) endTour();
   roaming = true;
-  $('card').classList.add('mini');
+  if (shown && !$('card').classList.contains('mini')) $('card').classList.add('mini');
 }
 const pad = $('stick'), knob = $('knob');
 function steer(e) {
   let dx = (e.clientX - walk.x) / 50, dy = (e.clientY - walk.y) / 50;
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
-  stickVec.x = dx; stickVec.y = dy;
+  const strength = Math.max(0, (Math.min(1, len) - 0.12) / 0.88);
+  const gain = strength ** 1.35 / (Math.min(1, len) || 1);
+  stickVec.x = dx * gain; stickVec.y = dy * gain;
   knob.style.transform = `translate(${dx * 36}px, ${dy * 36}px)`;
-  if (len > 0.1) takeControl();
+
 }
 function padHome() {
   pad.style.left = pad.style.top = knob.style.transform = '';
@@ -195,6 +248,7 @@ function padHome() {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
+  if (panel) return;
   canvas.setPointerCapture(e.pointerId);
   // Walk with the pad (finger or mouse). A thumb elsewhere in the lower left
   // brings the pad to it. Any other drag looks around.
@@ -215,8 +269,10 @@ canvas.addEventListener('pointermove', (e) => {
     steer(e);
   } else if (look && e.pointerId === look.id) {
     // the scene follows the finger
-    me.yaw += (e.clientX - look.x) * 0.0052;
-    me.pitch = Math.max(-0.9, Math.min(0.9, me.pitch + (e.clientY - look.y) * 0.0042));
+    if (route) takeControl();
+    const sensitivity = Math.min(0.006, 2.4 / Math.min(innerWidth, innerHeight));
+    pan += (e.clientX - look.x) * sensitivity;
+    tilt += (e.clientY - look.y) * sensitivity * 0.75;
     look.x = e.clientX; look.y = e.clientY;
   }
 });
@@ -226,32 +282,47 @@ function release(e) {
 }
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('lostpointercapture', release);
 
 function walkByInput(dt) {
   const k = (...c) => (c.some((x) => keys.has(x)) ? 1 : 0);
-  me.yaw += (k('KeyQ', 'ArrowLeft') - k('KeyE', 'ArrowRight')) * 2 * dt;
+  const turn = k('KeyQ', 'ArrowLeft') - k('KeyE', 'ArrowRight');
+  const pitch = k('KeyR') - k('KeyF');
+  if (route && (turn || pitch)) takeControl();
+  const blend = reduced.matches ? 1 : 1 - Math.exp(-32 * dt);
+  me.yaw += turn * 2 * dt + pan * blend;
+  me.pitch = THREE.MathUtils.clamp(me.pitch + pitch * dt + tilt * blend, -0.9, 0.9);
+  pan *= 1 - blend;
+  tilt *= 1 - blend;
+  if (Math.abs(pan) < 0.0001) pan = 0;
+  if (Math.abs(tilt) < 0.0001) tilt = 0;
   let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - stickVec.y;
   let r = k('KeyD') - k('KeyA') + stickVec.x;
   const len = Math.hypot(f, r);
-  if (len < 0.05) return;
+  if (!len) { forward = right = 0; return; }
   if (len > 1) { f /= len; r /= len; }
   takeControl();
-  const speed = (keys.has('ShiftLeft') ? 12 : 7) * dt;
+  const ease = reduced.matches ? 1 : 1 - Math.exp(-16 * dt);
+  forward += (f - forward) * ease;
+  right += (r - right) * ease;
+  f = forward;
+  r = right;
+  const speed = (keys.has('ShiftLeft') ? 12 : 6) * dt;
   const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
   move((-sin * f + cos * r) * speed, (-cos * f - sin * r) * speed);
 }
 
 // ---- map ----------------------------------------------------------------------
 const map = $('map'), mc = map.getContext('2d');
-const VIEW = { x1: -58, x2: 132, z1: -148, z2: 80 };
+const VIEW = { x1: -58, x2: 132, z1: -148, z2: 85 };
 const S = Math.min(map.width / (VIEW.x2 - VIEW.x1), map.height / (VIEW.z2 - VIEW.z1));
 const OX = (map.width - (VIEW.x2 - VIEW.x1) * S) / 2;
 const mx = (x) => OX + (x - VIEW.x1) * S, mz = (z) => (z - VIEW.z1) * S;
 
-function drawMap() {
+function drawMap(compact = false) {
   const rect = (x1, z1, x2, z2, c) => { mc.fillStyle = c; mc.fillRect(mx(x1), mz(z1), (x2 - x1) * S, (z2 - z1) * S); };
   rect(VIEW.x1 - 20, VIEW.z1, VIEW.x2 + 20, VIEW.z2, '#cfe3bd');
-  rect(VIEW.x1 - 20, 76, VIEW.x2 + 20, 80, '#4a4e52');
+  rect(VIEW.x1 - 20, 76, VIEW.x2 + 20, VIEW.z2, '#4a4e52');
   rect(-16, 0, 16, 76, '#e6dfce'); rect(-38, -112, 53, 0, '#e6dfce');
   rect(54, -50, 126, 56, '#9cc474'); rect(96, 8, 122, 46, '#4ea672');
   rect(40, -138, 54, -115, '#c97b68'); rect(56, -138, 70, -115, '#c97b68');
@@ -260,16 +331,45 @@ function drawMap() {
   mc.font = '700 17px system-ui, sans-serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle';
   PLACES.forEach((p, i) => {
     const x = mx(p.pos[0]), y = mz(p.pos[1]);
-    mc.beginPath(); mc.arc(x, y, 14, 0, Math.PI * 2); mc.fillStyle = '#14532d'; mc.fill();
+    mc.beginPath(); mc.arc(x, y, compact ? 21 : 14, 0, Math.PI * 2); mc.fillStyle = '#14532d'; mc.fill();
     mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.stroke();
+    if (compact) return;
     mc.fillStyle = '#fff'; mc.fillText(String(i + 1), x, y + 1);
   });
-  mc.beginPath(); mc.arc(mx(me.x), mz(me.z), 9, 0, Math.PI * 2); mc.fillStyle = '#dc2626'; mc.fill();
-  mc.beginPath(); mc.moveTo(mx(me.x), mz(me.z)); mc.lineTo(mx(me.x) - Math.sin(me.yaw) * 26, mz(me.z) - Math.cos(me.yaw) * 26);
-  mc.strokeStyle = '#dc2626'; mc.lineWidth = 4; mc.stroke();
+  if (!compact) heading(mc, 20);
 }
+
+const mini = $('mini'), context = mini.getContext('2d');
+const base = document.createElement('canvas');
+base.width = mini.width;
+base.height = mini.height;
+function heading(ctx, size) {
+  ctx.save();
+  ctx.translate(mx(me.x), mz(me.z));
+  ctx.rotate(-me.yaw);
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.lineTo(size * .7, size * .65);
+  ctx.lineTo(0, size * .35);
+  ctx.lineTo(-size * .7, size * .65);
+  ctx.closePath();
+  ctx.fillStyle = '#c01724';
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = size * .16;
+  ctx.stroke();
+  ctx.restore();
+}
+function drawMini() {
+  context.drawImage(base, 0, 0);
+  context.save();
+  context.scale(mini.width / map.width, mini.height / map.height);
+  heading(context, 45);
+  context.restore();
+}
+
 function visit(i) {
-  $('mapPanel').hidden = true;
+  if (panel) closePanel();
   endTour();
   hideCard();
   dismissed = null;
@@ -281,38 +381,69 @@ PLACES.forEach((p, i) => {
   b.onclick = () => visit(i);
   $('mapList').appendChild(b);
 });
-map.addEventListener('click', (e) => {
-  const r = map.getBoundingClientRect();
-  const x = ((e.clientX - r.left) / r.width) * map.width, y = ((e.clientY - r.top) / r.height) * map.height;
-  let best = 0, bd = Infinity;
-  PLACES.forEach((p, i) => { const d = Math.hypot(mx(p.pos[0]) - x, mz(p.pos[1]) - y); if (d < bd) { bd = d; best = i; } });
-  if (bd < 44) visit(best);
-});
-$('mapBtn').onclick = () => { keys.clear(); drawMap(); $('mapPanel').hidden = false; };
-$('mapClose').onclick = () => { $('mapPanel').hidden = true; };
-$('aboutBtn').onclick = () => { keys.clear(); $('about').hidden = false; };
-$('aboutClose').onclick = () => { $('about').hidden = true; };
-$('startWalk').onclick = () => { $('start').hidden = true; roaming = true; };
-$('startTour').onclick = () => { $('start').hidden = true; goStop(0); };
+function openMap() {
+  drawMap();
+  openPanel('mapPanel');
+  $('mapPanel').querySelector('.panel').scrollTop = 0;
+}
+function pick(canvas, e) {
+  const r = canvas.getBoundingClientRect();
+  const distances = PLACES.map(({ pos: [x, z] }, i) => ({
+    i, d: Math.hypot(mx(x) * r.width / map.width + r.left - e.clientX,
+                     mz(z) * r.height / map.height + r.top - e.clientY),
+  })).sort((a, b) => a.d - b.d);
+  const [best, next] = distances;
+  // Expand ambiguous taps instead of guessing between adjacent rooms.
+  if (canvas === mini && (best.d > 12 || next.d - best.d < 3)) openMap();
+  else if (best.d <= 20) visit(best.i);
+}
+map.onclick = (e) => pick(map, e);
+$('miniBtn').onclick = (e) => e.detail ? pick(mini, e) : openMap();
+$('mapBtn').onclick = openMap;
+$('mapClose').onclick = $('aboutClose').onclick = closePanel;
+$('about').querySelector('ul').before($('instructions').cloneNode(true));
+$('about').querySelector('.how').removeAttribute('id');
+$('aboutBtn').onclick = () => openPanel('about');
+$('startWalk').onclick = () => { closePanel(); roaming = true; $('mapBtn').focus(); };
+$('startTour').onclick = () => { closePanel(); goStop(0); $('tourBtn').focus(); };
 
-// ---- loop ---------------------------------------------------------------------
-let last = performance.now();
+drawMap(true);
+base.getContext('2d').drawImage(map, 0, 0, base.width, base.height);
+$('loading').hidden = true;
+$('startWalk').disabled = $('startTour').disabled = false;
+$('startWalk').focus({ preventScroll: true });
+
+// The campus is static. Only submit frames when the view or viewport changes.
+let last = performance.now(), dirty = true, moving = false;
+addEventListener('resize', () => { dirty = true; });
+canvas.addEventListener('webglcontextrestored', () => { dirty = true; });
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  // a slower phone: after many slow frames, draw at a lower resolution
-  slowFrames = now - last > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-  if (slowFrames > 45 && pixelRatio > 1) { pixelRatio = 1; renderer.setPixelRatio(1); resize(); }
+  const elapsed = now - last;
+  const dt = Math.min(0.05, elapsed / 1000);
   last = now;
-  if ($('start').hidden && $('mapPanel').hidden && $('about').hidden) {
+  if (!panel && !document.hidden && !$('fade').classList.contains('on')) {
     walkByInput(dt);
     if (route) followRoute(dt);
     else if (stop < 0 || roaming) updateCardFromPosition();
   }
+  const changed = camera.position.x !== me.x || camera.position.z !== me.z ||
+    camera.rotation.x !== me.pitch || camera.rotation.y !== me.yaw;
+  if (moving && changed) {
+    slowFrames = elapsed > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames >= 24 && pixelRatio > 0.85) {
+      pixelRatio = Math.max(0.85, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      slowFrames = 0;
+    }
+  }
+  moving = changed;
+  if ((!dirty && !changed) || document.hidden) return;
+  dirty = false;
   camera.position.set(me.x, EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);
   renderer.render(scene, camera);
+  drawMini();
 }
 renderer.setAnimationLoop(frame);
 
-// handles used by test/check.mjs
-window.__tour = { me, blocked, PLACES };
+window.__tour = { me, blocked, PLACES, move };

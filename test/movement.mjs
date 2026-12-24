@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { movement } from '../js/movement.js';
+
+const me = { x: -2, z: 1 };
+const bounds = { x1: -5, z1: -5, x2: 5, z2: 5 };
+const { blocked, move } = movement(me, bounds, [[0, 0, 0.1, 4]]);
+assert(!blocked(-0.3, -0.3), 'clear of the rounded corner');
+assert(blocked(-0.2, -0.2), 'too close to the corner');
+move(6, 2);
+assert(me.x <= -0.35 && me.x > -0.5, 'no tunnelling through thin walls');
+assert(Math.abs(me.z - 3) < 0.001, 'slide along the wall');
+const safe = { ...me };
+me.x = 0;
+move(0, 0);
+assert.deepEqual(me, safe, 'recover from an invalid position');
+move(0, 5);
+assert(me.z <= 5 && me.z > 4.8, 'stay within campus bounds');
+move(2, 0);
+assert(me.x > 1, 'move freely past the wall');
+console.log('OK: movement');

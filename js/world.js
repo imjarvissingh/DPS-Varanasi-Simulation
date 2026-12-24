@@ -2,27 +2,38 @@
 // The outline (gate, buildings, courtyard, field, courts) follows the satellite
 // view. Room contents are illustrative.
 import * as THREE from 'three';
-import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+
 
 export const BOUNDS = { x1: -54, x2: 128, z1: -143, z2: 75 };
 
-export function buildWorld() {
+export function buildWorld(mobile = false) {
   const scene = new THREE.Scene();
   const colliders = []; // [x1, z1, x2, z2]
-  const buckets = new Map(); // colour -> geometries, merged at the end
+  const buckets = new Map(); // spatial batches for frustum culling
   const blocks = []; // building footprints, also drawn on the map
 
   const solid = (x1, z1, x2, z2) => colliders.push([x1, z1, x2, z2]);
 
-  // A box from its footprint and height. Boxes of one colour become one mesh.
+  // Reuse one box topology for the thousands of walls, panes and fittings.
+  const cube = new THREE.BoxGeometry().toNonIndexed();
+  const palette = new Map();
   function box(x1, z1, x2, z2, y1, y2, color) {
-    const g = new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1);
-    g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-    push(g, color);
+    push(cube, color, (x1+x2)/2, (y1+y2)/2, (z1+z2)/2, x2-x1, y2-y1, z2-z1);
   }
-  function push(g, color) {
-    if (!buckets.has(color)) buckets.set(color, []);
-    buckets.get(color).push(g.index ? g.toNonIndexed() : g);
+  function push(g, color, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+    if (g.index) g = g.toNonIndexed();
+    if (g !== cube) {
+      // Other shapes already have world-space coordinates.
+      g.computeBoundingBox();
+    }
+    const center = g.boundingBox?.getCenter(new THREE.Vector3());
+    const key = color === C.ceiling ? 'ceiling' :
+      Math.floor((center?.x ?? x) / 32) + ',' + Math.floor((center?.z ?? z) / 32);
+    if (!palette.has(color)) palette.set(color, new THREE.Color(color));
+    if (!buckets.has(key)) buckets.set(key, { count: 0, parts: [] });
+    const batch = buckets.get(key);
+    batch.count += g.attributes.position.count;
+    batch.parts.push({ g, color: palette.get(color), x, y, z, sx, sy, sz });
   }
   function cyl(x, z, r, y1, y2, color, seg = 10, rTop = r) {
     const g = new THREE.CylinderGeometry(rTop, r, y2 - y1, seg);
@@ -44,8 +55,10 @@ export function buildWorld() {
   // ---- text ---------------------------------------------------------------
   function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#1d1d1f', size = 96, weight = 700 } = {}) {
     const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
+    const scale = mobile && w > 512 ? 512 / w : 1;
+    cv.width = w * scale; cv.height = Math.max(1, Math.round(h * scale));
     const c = cv.getContext('2d');
+    c.scale(scale, scale);
     if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); }
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     lines.forEach((t, i) => {
@@ -56,7 +69,7 @@ export function buildWorld() {
     });
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = mobile ? 1 : 4;
     return tex;
   }
   // Flat lettering on a wall. rot = 0 faces south, PI/2 faces east.
@@ -647,13 +660,31 @@ export function buildWorld() {
   sign('बास्केटबॉल', 'Basketball', 55, 6, -127);
 
   // ---- merge and light ----------------------------------------------------------
-  for (const [color, list] of buckets) {
-    for (const g of list) g.deleteAttribute('uv');
-    const material = color === C.ceiling ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color, flatShading: true });
-    const mesh = new THREE.Mesh(mergeGeometries(list), material);
-    scene.add(mesh);
-    list.forEach((g) => g.dispose());
+  const lit = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const unlit = new THREE.MeshBasicMaterial({ vertexColors: true });
+  for (const [key, { count, parts }] of buckets) {
+    const positions = new Float32Array(count * 3);
+    const normals = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    let offset = 0;
+    for (const { g, color, x, y, z, sx, sy, sz } of parts) {
+      const vertices = g.attributes.position.array;
+      normals.set(g.attributes.normal.array, offset);
+      for (let i = 0; i < vertices.length; i += 3) {
+        positions[offset] = x + vertices[i] * sx;
+        positions[offset + 1] = y + vertices[i + 1] * sy;
+        positions[offset + 2] = z + vertices[i + 2] * sz;
+        color.toArray(colors, offset);
+        offset += 3;
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    scene.add(new THREE.Mesh(geometry, key === 'ceiling' ? unlit : lit));
   }
+  buckets.clear();
   scene.background = new THREE.Color(0xbfe0f5);
   scene.fog = new THREE.Fog(0xbfe0f5, 130, 340);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8468, 2.0));

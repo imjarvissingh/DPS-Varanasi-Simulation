@@ -64,9 +64,27 @@ const bad = await page.evaluate(() => {
 });
 failures.push(...bad);
 
+check(await page.evaluate(() => document.activeElement.id === 'startWalk' && visit.inert), 'welcome focus');
+await page.keyboard.press('Shift+Tab');
+check(await page.evaluate(() => document.activeElement.id === 'startTour'), 'welcome focus wrap');
+
 // Jump to every place from the map.
 const places = await page.evaluate(() => window.__tour.PLACES.map((p) => ({ id: p.id, en: p.en, pos: p.pos })));
 await page.click('#startWalk');
+await page.click('#aboutBtn');
+check(await page.locator('#about .how [lang=en]').count() > 0, 'help not available');
+await page.keyboard.press('Escape');
+check(await page.evaluate(() => document.activeElement.id === 'aboutBtn' && !visit.inert), 'help focus restoration');
+
+// Tap the isolated pool marker using its position on the schematic.
+const mini = await page.locator('#mini').boundingBox();
+await page.touchscreen.tap(mini.x + mini.width * 0.79, mini.y + mini.height * 0.22);
+await page.waitForFunction(() => window.__tour.me.x === 95);
+check(await page.locator('#cardSub').innerText() === 'Swimming pool', 'mini map tap');
+await page.locator('#miniBtn').focus();
+await page.keyboard.press('Enter');
+check(await page.locator('#mapPanel').isVisible(), 'keyboard mini map');
+await page.keyboard.press('Escape');
 for (const [i, p] of places.entries()) {
   await page.click('#mapBtn');
   if (i === 0) await shot('01-map');
@@ -140,10 +158,42 @@ check(atWall > -28 && atWall < -26, 'visitor went through the classroom wall or 
 await page.evaluate(() => Object.assign(window.__tour.me, { x: 0, z: 45, yaw: 0 })); // open ground
 const before = await page.evaluate(() => ({ ...window.__tour.me }));
 await page.keyboard.down('KeyW');
-await page.waitForTimeout(900);
+await page.waitForFunction(() => window.__tour.me.z < 44.7, null, { timeout: 8000 })
+  .catch(() => failures.push('keyboard movement timed out'));
 await page.keyboard.up('KeyW');
 const after = await page.evaluate(() => ({ ...window.__tour.me }));
 check(Math.hypot(after.x - before.x, after.z - before.z) > 0.3, 'keyboard walking did not move');
+
+// Cancelling a touch clears the stick. Looking vertically has a limit.
+await page.evaluate(() => {
+  const pad = document.querySelector('#stick').getBoundingClientRect();
+  const fire = (type, x, y, id) => view.dispatchEvent(new PointerEvent(type, {
+    pointerId: id, pointerType: 'touch', clientX: x, clientY: y,
+  }));
+  // Synthetic pointers do not have an OS capture target.
+  view.setPointerCapture = () => {};
+  fire('pointerdown', pad.x + 56, pad.y + 56, 1);
+  fire('pointermove', pad.x + 56, pad.y, 1);
+  fire('pointerdown', 260, 460, 2);
+  fire('pointermove', 320, 1800, 2);
+  fire('pointercancel', 260, 460, 2);
+  fire('pointercancel', pad.x + 56, pad.y, 1);
+  delete view.setPointerCapture;
+});
+await page.waitForFunction(() => window.__tour.me.pitch === 0.9);
+check(await page.evaluate(() => !stick.classList.contains('active') && window.__tour.me.yaw > 0), 'cancel or look failed');
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.click('#tourBtn');
+await page.click('#tourBtn');
+check(await page.evaluate(() => window.__tour.me.z === 31 && !fade.classList.contains('on')), 'reduced motion tour');
+for (const [width, height] of [[320, 568], [640, 360], [390, 780]]) {
+  await page.setViewportSize({ width, height });
+  check(await page.evaluate(() => ['stick', 'miniBtn', 'mapBtn', 'exitBtn'].every(id => {
+    const el = document.getElementById(id), r = el.getBoundingClientRect();
+    const target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return id === 'stick' ? target === view : el.contains(target);
+  })), 'obstructed controls at ' + width);
+}
 
 // A device without 3D support gets a message and the video, not dead buttons.
 const plain = await browser.newPage({ viewport: { width: 390, height: 780 } });

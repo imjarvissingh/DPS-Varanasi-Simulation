@@ -8,7 +8,9 @@ A walk-through of the DPS Varanasi campus that parents can open in a phone or co
 
 - Walk on your own, like a game: move with the round pad, drag to look. On a computer: `W A S D` or arrow keys (left and right arrows turn), `Shift` to go faster, or drag the pad with the mouse. Walls stop you.
 - Guided tour: from the main gate, stop by stop.
-- Map: tap a number or a name to jump there.
+- The mini map shows your position and heading. Tap a dot to jump to an existing stop. Taps between nearby stops open the larger map. Choose a number or use the bilingual list there.
+- Open **?** to reread the instructions. Press Escape to close Help or Map. Use R and F to look up and down. The system reduced-motion setting skips automatic walks and fades.
+- Moving manually interrupts a guided walk. To recover your bearings, choose a stop from Map.
 
 ## Run it
 
@@ -47,10 +49,13 @@ All 3D shapes are drawn in code. The only pictures stored here are the two aeria
 ## Check
 
 ```bash
+node test/movement.mjs
 node test/check.mjs shots/
 ```
 
-Needs Playwright with Chromium. It checks for page errors, that no stop or tour path goes through a wall, and saves phone-sized screenshots.
+Use Node 22.12+ for the movement checks. The browser suite needs Playwright with Chromium. It checks the stops, paths, walking, map, keyboard focus, reduced motion, small viewport controls and WebGL fallback. The screenshot directory is optional.
+
+On a phone, compare a cold start and the same guided walk from the gate to the entrance with the same network and battery settings. Check frame timing while moving, legibility of signs, simultaneous walking and looking, and TalkBack navigation of the map list. Desktop browser emulation cannot measure phone GPU performance.
 
 ## Credits
 

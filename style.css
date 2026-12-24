@@ -65,3 +65,44 @@ a.big { text-align: center; text-decoration: none; padding: 14px 10px; border-ra
 #fade.on { opacity: 1; }
 
 @media (min-width: 700px) { #card { left: 14px; right: auto; width: 400px; } #bar { right: 18px; } }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+button:disabled { opacity: .6; }
+button:focus-visible, a:focus-visible { outline: 3px solid #10291d; box-shadow: 0 0 0 3px white; }
+.round, #cardClose { width: 44px; height: 44px; }
+#card h2 { padding-right: 40px; }
+#cardMore, #cardLink { min-height: 44px; font-size: 14px; }
+#card { max-height: min(52%, calc(100% - 296px - env(safe-area-inset-bottom) - env(safe-area-inset-top))); }
+.how { background: #eff6ed; border-radius: 12px; padding: 12px; font-size: 14px; }
+.how p[lang] { color: #344c40; margin-top: 2px; }
+.how p + p:not([lang]) { margin-top: 10px; }
+.legend { margin-bottom: 8px; font-size: 14px; }
+.note { color: #49534e; }
+.panel .head { position: sticky; top: -18px; background: white; z-index: 1; }
+.panel { scroll-padding-top: 64px; }
+#miniBtn {
+  position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: calc(12px + env(safe-area-inset-right));
+  width: 111px; overflow: hidden; box-shadow: 0 2px 12px #0005; border: 3px solid white;
+}
+#mini { display: block; width: 100%; }
+#bar { right: calc(10px + env(safe-area-inset-right)); }
+#bar span { font-size: 12px; }
+#stick span { background: white; border-radius: 12px; padding: 3px; bottom: 0; }
+@media (max-width: 359px) {
+  #bar { gap: 4px; }
+  #bar button { width: 60px; }
+  #bar span { font-size: 11px; }
+  #mapList { grid-template-columns: 1fr; }
+}
+@media (max-height: 550px) {
+  #brand span, #keys, #stick span { display: none !important; }
+  #stick { top: calc(100% - 72px - env(safe-area-inset-bottom)); }
+  #miniBtn { width: 82px; }
+  #card, #card.mini { top: 54px; max-height: calc(100% - 145px); left: 145px; right: 108px; width: auto; }
+}
+@media (max-height: 550px) and (max-width: 510px) {
+  #card, #card.mini { left: 6px; right: 6px; max-height: calc(100% - 208px); }
+  #stick { top: calc(100% - 130px); transform: scale(.75); }
+  #miniBtn { width: 62px; }
+}
+@media (prefers-reduced-motion: reduce) { #fade { transition: none; } }
