@@ -22,6 +22,7 @@
   <button id="cardClose" aria-label="Close">×</button>
   <h2 id="cardTitle"></h2>
   <h3 id="cardSub"></h3>
+  <button id="cardMore">विवरण · Details ▾</button>
   <div id="cardPhoto" hidden><img id="cardImg" alt="स्कूल के अपने वीडियो से · From the school's own footage"></div>
   <p id="cardHi"></p>
   <p id="cardEn" class="en"></p>
@@ -29,22 +30,23 @@
   <a id="cardLink" target="_blank" rel="noopener" hidden></a>
 </div>
 
-<div id="stick" hidden><div id="knob"></div></div>
+<div id="stick" aria-label="चलने का पैड · Walking pad"><span>चलें<br>Walk</span><div id="knob"></div></div>
+<div id="keys">⌨️ W A S D या तीर · arrows: चलें walk<br>🖱️ खींचें drag: देखें look</div>
 
 <nav id="bar">
   <button id="mapBtn">🗺️<span>नक्शा Map</span></button>
   <button id="prevBtn" hidden>◀<span>पीछे Back</span></button>
   <button id="tourBtn" class="primary">▶<span id="tourLabel">टूर Tour</span></button>
-  <button id="exitBtn" hidden>✕<span>रोकें Stop</span></button>
+  <button id="exitBtn" hidden>🚶<span>खुद घूमें</span></button>
 </nav>
 
 <div id="start" class="overlay">
   <div class="panel">
     <h1>अपने बच्चे का स्कूल घर बैठे देखें</h1>
     <p class="en">Visit DPS Varanasi from home</p>
-    <button id="startTour" class="big primary">▶ गाइडेड टूर · Guided tour</button>
-    <button id="startWalk" class="big">🚶 खुद घूमें · Walk yourself</button>
-    <p class="how">घूमने के लिए नीचे बाएँ अंगूठा रखें, देखने के लिए स्क्रीन खिसकाएँ।<br>Left thumb to walk, drag to look. Keyboard: W A S D.</p>
+    <button id="startWalk" class="big primary">🚶 खुद घूमें · Walk yourself</button>
+    <button id="startTour" class="big">▶ गाइडेड टूर · Guided tour</button>
+    <p class="how">नीचे बाएँ गोल पैड से चलें, देखने के लिए स्क्रीन खिसकाएँ।<br>Move with the round pad, drag to look. Keyboard: W A S D or arrows.</p>
     <p class="note">यह एक मसौदा है। बाहरी ढाँचा नक्शे के आधार पर बनाया गया है; कमरे केवल नमूना हैं।<br>Draft: the outline follows the satellite map and the school's footage; rooms are samples, not photos.</p>
   </div>
 </div>

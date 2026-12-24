@@ -93,7 +93,51 @@ await page.waitForFunction(() => {
 }, null, { timeout: 40000 }).catch(() => failures.push('tour did not walk to the second stop'));
 await page.click('#exitBtn');
 
+// Every stop can be reached on foot from the gate (needed for free walking).
+const unreachable = await page.evaluate(() => {
+  const { PLACES, blocked } = window.__tour;
+  const step = 0.5, key = (i, j) => i + ',' + j;
+  const seen = new Set([key(0, 140)]), queue = [[0, 140]];
+  for (let n = 0; n < queue.length; n++) {
+    const [i, j] = queue[n];
+    for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+      if (seen.has(key(a, b)) || blocked(a * step, b * step)) continue;
+      seen.add(key(a, b)); queue.push([a, b]);
+    }
+  }
+  return PLACES.filter((p) => !seen.has(key(Math.round(p.pos[0] / step), Math.round(p.pos[1] / step)))).map((p) => p.id);
+});
+check(!unreachable.length, 'cannot walk to: ' + unreachable.join(', '));
+
+// The walking pad works by touch, and a wall stops the visitor.
+const touch = await page.context().newCDPSession(page);
+const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+async function pushPad(ms) {
+  const b = await page.locator('#stick').boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await finger('touchStart', x, y);
+  await finger('touchMove', x, y - 60);
+  await page.waitForTimeout(ms);
+  if (ms < 1500) await shot('30-walking');
+  await finger('touchEnd');
+}
+await page.locator('#mapBtn').click();
+await page.locator('#mapList button').nth(0).click();
+await page.waitForTimeout(700);
+const start = await page.evaluate(() => ({ ...window.__tour.me }));
+await pushPad(900);
+const walked = await page.evaluate(() => ({ ...window.__tour.me }));
+check(walked.z < start.z - 0.5, 'walking pad did not move the visitor');
+check((await page.locator('#card').getAttribute('class') || '').includes('mini'), 'card did not shrink while walking');
+await page.click('#cardMore');
+check(await page.locator('#cardLink').isVisible(), 'Details did not open the card');
+await page.evaluate(() => Object.assign(window.__tour.me, { x: -25, z: -17, yaw: Math.PI / 2 })); // facing the classroom's far wall
+await pushPad(2500);
+const atWall = await page.evaluate(() => window.__tour.me.x);
+check(atWall > -28 && atWall < -26, 'visitor went through the classroom wall or did not reach it: x=' + atWall.toFixed(2));
+
 // Keyboard walking moves the visitor.
+await page.evaluate(() => Object.assign(window.__tour.me, { x: 0, z: 45, yaw: 0 })); // open ground
 const before = await page.evaluate(() => ({ ...window.__tour.me }));
 await page.keyboard.down('KeyW');
 await page.waitForTimeout(900);

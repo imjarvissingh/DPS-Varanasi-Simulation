@@ -6,7 +6,7 @@ A walk-through of the DPS Varanasi campus that parents can open in a phone or co
 
 ## What you can do
 
-- Walk: left thumb to move, drag to look. On a computer: `W A S D`, arrows to turn, `Shift` to go faster.
+- Walk on your own, like a game: move with the round pad, drag to look. On a computer: `W A S D` or arrow keys (left and right arrows turn), `Shift` to go faster, or drag the pad with the mouse. Walls stop you.
 - Guided tour: from the main gate, stop by stop.
 - Map: tap a number or a name to jump there.
 

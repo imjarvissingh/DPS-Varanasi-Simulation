@@ -6,7 +6,8 @@ import { PLACES, TAGS, VIDEO } from './places.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+let pixelRatio = Math.min(devicePixelRatio, 1.75), slowFrames = 0;
+renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
 camera.rotation.order = 'YXZ';
 
@@ -43,8 +44,10 @@ function move(dx, dz) {
 
 // ---- place cards --------------------------------------------------------------
 let shown = null, dismissed = null;
-function showCard(p) {
+// mini = only the name and a "Details" button, so walking keeps a clear view
+function showCard(p, mini = false) {
   shown = p;
+  $('card').classList.toggle('mini', mini);
   $('cardTitle').textContent = p.hi;
   $('cardSub').textContent = p.en;
   $('cardHi').textContent = p.textHi;
@@ -66,17 +69,19 @@ function showCard(p) {
 }
 function hideCard() { shown = null; $('card').hidden = true; }
 $('cardClose').onclick = () => { dismissed = shown; hideCard(); };
+$('cardMore').onclick = () => $('card').classList.remove('mini');
 
 function updateCardFromPosition() {
   const here = PLACES.find(({ zone: [x1, z1, x2, z2] }) => me.x >= x1 && me.x <= x2 && me.z >= z1 && me.z <= z2) || null;
   if (here !== dismissed) dismissed = null;
-  if (here && here !== shown && here !== dismissed) showCard(here);
+  if (here && here !== shown && here !== dismissed) showCard(here, roaming);
   if (!here && shown) hideCard();
 }
 
 // ---- tour ---------------------------------------------------------------------
 let stop = -1;       // index of the current tour stop, -1 = not touring
 let route = null;    // points still to walk
+let roaming = false; // the visitor is walking on their own
 
 function place(p) {
   [me.x, me.z] = p.pos;
@@ -87,6 +92,7 @@ let jumping = 0;
 function jump(p, done) {
   const token = ++jumping;
   route = null;
+  roaming = false;
   $('fade').classList.add('on');
   setTimeout(() => {
     if (token !== jumping) return;
@@ -100,6 +106,7 @@ function goStop(i) {
   const from = PLACES[stop], to = PLACES[i];
   const walkable = to.path && i === stop + 1 && from && Math.hypot(me.x - from.pos[0], me.z - from.pos[1]) < 1.5;
   stop = i;
+  roaming = false;
   updateTourButtons();
   hideCard();
   if (walkable) { jumping++; $('fade').classList.remove('on'); route = [...to.path, to.pos]; }
@@ -114,16 +121,22 @@ function updateTourButtons() {
   $('prevBtn').hidden = !on || stop === 0;
   $('exitBtn').hidden = !on;
   $('mapBtn').hidden = on && innerWidth < 380;
+  document.body.classList.toggle('touring', on);
   $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `आगे ${stop + 1}/${PLACES.length}`;
 }
 function endTour() { stop = -1; route = null; updateTourButtons(); }
+function freeWalk() {
+  endTour();
+  roaming = true;
+  $('card').classList.add('mini');
+}
 
 $('tourBtn').onclick = () => {
   if (stop === PLACES.length - 1) { endTour(); return; }
   goStop(stop + 1);
 };
 $('prevBtn').onclick = () => goStop(stop - 1);
-$('exitBtn').onclick = endTour;
+$('exitBtn').onclick = freeWalk;
 
 function followRoute(dt) {
   const [tx, tz] = route[0];
@@ -154,28 +167,44 @@ addEventListener('blur', () => keys.clear());
 
 let walk = null, look = null; // active pointers
 const stickVec = { x: 0, y: 0 };
-const takeControl = () => { if (route) { route = null; showCard(PLACES[stop]); } };
+function takeControl() {
+  if (route) { route = null; showCard(PLACES[stop], true); }
+  roaming = true;
+  $('card').classList.add('mini');
+}
+const pad = $('stick'), knob = $('knob');
+function steer(e) {
+  let dx = (e.clientX - walk.x) / 50, dy = (e.clientY - walk.y) / 50;
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }
+  stickVec.x = dx; stickVec.y = dy;
+  knob.style.transform = `translate(${dx * 36}px, ${dy * 36}px)`;
+  if (len > 0.1) takeControl();
+}
+function padHome() {
+  pad.style.left = pad.style.top = knob.style.transform = '';
+  pad.classList.remove('active');
+}
 
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
-  if (e.pointerType !== 'mouse' && !walk && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.55) {
-    walk = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    $('stick').hidden = false;
-    $('stick').style.left = e.clientX + 'px';
-    $('stick').style.top = e.clientY + 'px';
-    $('knob').style.transform = '';
+  // Walk with the pad (finger or mouse). A thumb elsewhere in the lower left
+  // brings the pad to it. Any other drag looks around.
+  const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const onPad = Math.hypot(e.clientX - cx, e.clientY - cy) < r.width * 0.7;
+  const nearThumb = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.55;
+  if (!walk && (onPad || nearThumb)) {
+    walk = { id: e.pointerId, x: onPad ? cx : e.clientX, y: onPad ? cy : e.clientY };
+    if (!onPad) { pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; }
+    pad.classList.add('active');
+    steer(e);
   } else if (!look) {
     look = { id: e.pointerId, x: e.clientX, y: e.clientY };
   }
 });
 canvas.addEventListener('pointermove', (e) => {
   if (walk && e.pointerId === walk.id) {
-    let dx = (e.clientX - walk.x) / 50, dy = (e.clientY - walk.y) / 50;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }
-    stickVec.x = dx; stickVec.y = dy;
-    $('knob').style.transform = `translate(${dx * 36}px, ${dy * 36}px)`;
-    takeControl();
+    steer(e);
   } else if (look && e.pointerId === look.id) {
     // the scene follows the finger
     me.yaw += (e.clientX - look.x) * 0.0052;
@@ -184,7 +213,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 function release(e) {
-  if (walk && e.pointerId === walk.id) { walk = null; stickVec.x = stickVec.y = 0; $('stick').hidden = true; }
+  if (walk && e.pointerId === walk.id) { walk = null; stickVec.x = stickVec.y = 0; padHome(); }
   if (look && e.pointerId === look.id) look = null;
 }
 canvas.addEventListener('pointerup', release);
@@ -255,18 +284,21 @@ $('mapBtn').onclick = () => { keys.clear(); drawMap(); $('mapPanel').hidden = fa
 $('mapClose').onclick = () => { $('mapPanel').hidden = true; };
 $('aboutBtn').onclick = () => { keys.clear(); $('about').hidden = false; };
 $('aboutClose').onclick = () => { $('about').hidden = true; };
-$('startWalk').onclick = () => { $('start').hidden = true; };
+$('startWalk').onclick = () => { $('start').hidden = true; roaming = true; };
 $('startTour').onclick = () => { $('start').hidden = true; goStop(0); };
 
 // ---- loop ---------------------------------------------------------------------
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
+  // a slower phone: after many slow frames, draw at a lower resolution
+  slowFrames = now - last > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+  if (slowFrames > 45 && pixelRatio > 1) { pixelRatio = 1; renderer.setPixelRatio(1); resize(); }
   last = now;
   if ($('start').hidden && $('mapPanel').hidden && $('about').hidden) {
     walkByInput(dt);
     if (route) followRoute(dt);
-    else if (stop < 0) updateCardFromPosition();
+    else if (stop < 0 || roaming) updateCardFromPosition();
   }
   camera.position.set(me.x, EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);

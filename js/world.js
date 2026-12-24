@@ -271,7 +271,7 @@ export function buildWorld() {
   goals.forEach((bg, i) => {
     const col = i % 9, row = Math.floor(i / 9);
     // seen from the courtyard, so the numbers run towards the west
-    lettering([String(i + 1)], -6 - col * 0.9, 2.3 - row * 0.95, -10.04, 0.82, 0.86, Math.PI, { bg, fg: '#fff', size: 420 });
+    lettering([String(i + 1)], -6 - col * 0.9, 2.3 - row * 0.95, -10.04, 0.82, 0.86, Math.PI, { bg, fg: '#fff', size: 64, w: 128, h: 134 }); // small textures, for phones
   });
   lettering(['सतत विकास लक्ष्य · Sustainable Development Goals'], -9.6, 3.1, -10.04, 8, 0.55, Math.PI, { bg: '#ffffff', fg: '#19486a', size: 50 });
   box(-4.6, -10.6, -2.2, -10, 0, 0.8, C.wood2); box(-4.6, -10.12, -2.2, -10, 0.8, 2.8, C.wood2); box(-4.7, -10.65, -2.1, -10, 2.8, 2.95, C.wood); solid(-4.6, -10.6, -2.2, -10);
@@ -322,7 +322,7 @@ export function buildWorld() {
   for (const z of [-22, -41]) { box(-2, z, 1, z + 0.6, 0.35, 0.5, C.wood); box(-1.8, z + 0.1, 0.8, z + 0.5, 0, 0.35, C.metal); solid(-2, z, 1, z + 0.6); }
   sign('आँगन', 'Courtyard', 8, 4.4, -34);
   box(-3.2, -24.2, -2.8, -23.8, 0, 2.3, C.white); box(-3.25, -24.25, -2.75, -23.75, 2.3, 2.45, C.green); solid(-3.2, -24.2, -2.8, -23.8);
-  lettering(['MAY', 'PEACE', 'PREVAIL', 'ON', 'EARTH'], -3, 1.35, -23.78, 0.38, 1.7, 0, { fg: '#14532d', size: 300 });
+  lettering(['MAY', 'PEACE', 'PREVAIL', 'ON', 'EARTH'], -3, 1.35, -23.78, 0.38, 1.7, 0, { fg: '#14532d', size: 40, w: 128, h: 572 });
 
   // ---- west wing: classroom and library ----------------------------------
   block(-38, -46, -28, -10, 7.6, { solar: true });
