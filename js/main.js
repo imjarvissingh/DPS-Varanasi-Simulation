@@ -52,7 +52,7 @@ function showCard(p) {
   $('cardTag').textContent = TAGS[p.tag];
   $('cardTag').className = 'tag ' + p.tag;
   $('cardPhoto').hidden = !p.photo;
-  if (p.photo) { $('cardImg').src = p.photo; $('cardPhoto').href = p.photo; }
+  if (p.photo) { $('cardImg').src = p.photo; }
   const href = p.video !== undefined ? `${VIDEO}&t=${p.video}s` : p.link;
   $('cardLink').hidden = !href;
   if (href) {
