@@ -1,0 +1,433 @@
+// Builds the campus. Units are metres; x points east, z points south.
+// The outline (gate, buildings, courtyard, field, courts) follows the satellite
+// view. Room contents are illustrative.
+import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+
+export const BOUNDS = { x1: -54, x2: 128, z1: -143, z2: 75 };
+
+export function buildWorld() {
+  const scene = new THREE.Scene();
+  const colliders = []; // [x1, z1, x2, z2]
+  const buckets = new Map(); // colour -> geometries, merged at the end
+  const blocks = []; // building footprints, also drawn on the map
+
+  const solid = (x1, z1, x2, z2) => colliders.push([x1, z1, x2, z2]);
+
+  // A box from its footprint and height. Boxes of one colour become one mesh.
+  function box(x1, z1, x2, z2, y1, y2, color) {
+    const g = new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1);
+    g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+    push(g, color);
+  }
+  function push(g, color) {
+    if (!buckets.has(color)) buckets.set(color, []);
+    buckets.get(color).push(g.index ? g.toNonIndexed() : g);
+  }
+  function cyl(x, z, r, y1, y2, color, seg = 10, rTop = r) {
+    const g = new THREE.CylinderGeometry(rTop, r, y2 - y1, seg);
+    g.translate(x, (y1 + y2) / 2, z);
+    push(g, color);
+  }
+  const flat = (x1, z1, x2, z2, y, color) => box(x1, z1, x2, z2, y - 0.04, y, color);
+
+  const C = {
+    grass: 0x8fb76a, soil: 0xc9b48a, paving: 0xd8d0bd, paving2: 0xb9b09c, road: 0x4a4e52,
+    wall: 0xf0e7cc, wall2: 0xe3d6b2, trim: 0xbfae85, glass: 0x26333d, roof: 0xcfc8b8,
+    drum: 0xf6f3ea, solar: 0x2b3f5c, wood: 0xa9744f, wood2: 0x7c5436, green: 0x2f6b3c,
+    leaf: 0x4f8a3e, leaf2: 0x3d7434, trunk: 0x6b4f34, red: 0xa8382f, yellow: 0xf2b705,
+    white: 0xfbfbf8, dark: 0x2e2e33, metal: 0x9aa3a8, blue: 0x2f6fb5, maroon: 0x7a2633,
+    water: 0x48b5d6, floor: 0xe8ddc8, court: 0xb4503c, pink: 0xd9a7c4,
+  };
+
+  // ---- text ---------------------------------------------------------------
+  function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#1d1d1f', size = 96, weight = 700 } = {}) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); }
+    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    lines.forEach((t, i) => {
+      let s = size;
+      do { c.font = `${weight} ${s}px system-ui, "Noto Sans Devanagari", sans-serif`; s -= 4; }
+      while (c.measureText(t).width > w - 40 && s > 20);
+      c.fillText(t, w / 2, (h * (i + 0.5)) / lines.length);
+    });
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+  // Flat lettering on a wall. rot = 0 faces south, PI/2 faces east.
+  function lettering(lines, x, y, z, wide, high, rot = 0, opts = {}) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(wide, high),
+      new THREE.MeshBasicMaterial({ map: textTexture(lines, { w: 1024, h: Math.round(1024 * high / wide), ...opts }), transparent: !opts.bg }),
+    );
+    m.position.set(x, y, z);
+    m.rotation.y = rot;
+    scene.add(m);
+    return m;
+  }
+  // Floating place label that always faces the visitor.
+  function sign(hi, en, x, y, z, scale = 1) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textTexture([hi, en], { w: 512, h: 200, bg: 'rgba(20,83,45,0.92)', fg: '#fff', size: 70 }),
+    }));
+    s.position.set(x, y, z);
+    s.scale.set(4.2 * scale, 1.64 * scale, 1);
+    scene.add(s);
+  }
+
+  // ---- generic pieces -----------------------------------------------------
+  // A non-enterable building with rows of windows.
+  function block(x1, z1, x2, z2, h, { solar = false, color = C.wall } = {}) {
+    box(x1, z1, x2, z2, 0, h, color);
+    box(x1 - 0.2, z1 - 0.2, x2 + 0.2, z2 + 0.2, h, h + 0.35, C.trim);
+    solid(x1, z1, x2, z2);
+    blocks.push([x1, z1, x2, z2]);
+    windows(x1, z1, x2, z2, 1.1, h);
+    if (solar) {
+      for (let x = x1 + 1.5; x < x2 - 3; x += 4) {
+        for (let z = z1 + 1.5; z < z2 - 2; z += 3.2) box(x, z, x + 3.2, z + 2, h + 0.35, h + 0.55, C.solar);
+      }
+    }
+  }
+  function windows(x1, z1, x2, z2, from, to) {
+    for (let y = from; y + 1.4 < to; y += 3.6) {
+      for (let x = x1 + 1.5; x + 1.6 < x2; x += 3.4) {
+        box(x, z1 - 0.06, x + 1.6, z1 + 0.02, y, y + 1.4, C.glass);
+        box(x, z2 - 0.02, x + 1.6, z2 + 0.06, y, y + 1.4, C.glass);
+      }
+      for (let z = z1 + 1.5; z + 1.6 < z2; z += 3.4) {
+        box(x1 - 0.06, z, x1 + 0.02, z + 1.6, y, y + 1.4, C.glass);
+        box(x2 - 0.02, z, x2 + 0.06, z + 1.6, y, y + 1.4, C.glass);
+      }
+    }
+  }
+  // An enterable room with one doorway. side: 'n' | 's' | 'e' | 'w'.
+  function room(x1, z1, x2, z2, side, at, { h = 3.8, upper = 7.6, floor = C.floor, doorW = 3, wall = C.wall } = {}) {
+    const t = 0.3;
+    flat(x1, z1, x2, z2, 0.06, floor);
+    const run = (axis, fixed, a, b, open) => {
+      const piece = (p, q, y1 = 0, y2 = h) => {
+        const r = axis === 'x' ? [p, fixed, q, fixed + t] : [fixed, p, fixed + t, q];
+        box(...r, y1, y2, wall);
+        if (y1 === 0) solid(...r);
+      };
+      if (!open) return piece(a, b);
+      piece(a, at - doorW / 2);
+      piece(at + doorW / 2, b);
+      piece(at - doorW / 2, at + doorW / 2, 2.8, h);
+    };
+    run('x', z1, x1, x2, side === 'n');
+    run('x', z2 - t, x1, x2, side === 's');
+    run('z', x1, z1, z2, side === 'w');
+    run('z', x2 - t, z1, z2, side === 'e');
+    box(x1, z1, x2, z2, h, h + 0.2, C.white);
+    if (upper > h + 0.2) {
+      box(x1, z1, x2, z2, h + 0.2, upper, wall);
+      windows(x1, z1, x2, z2, 4.6, upper);
+    }
+    box(x1 - 0.2, z1 - 0.2, x2 + 0.2, z2 + 0.2, Math.max(upper, h + 0.2), Math.max(upper, h + 0.2) + 0.3, C.trim);
+    blocks.push([x1, z1, x2, z2]);
+  }
+  function tree(x, z, s = 1) {
+    cyl(x, z, 0.18 * s, 0, 2 * s, C.trunk, 6);
+    const g = new THREE.IcosahedronGeometry(1.4 * s, 0);
+    g.translate(x, 2.7 * s, z);
+    push(g, (Math.round(x + z) & 1) ? C.leaf : C.leaf2);
+  }
+  function pot(x, z) {
+    cyl(x, z, 0.25, 0, 0.45, C.court, 8, 0.34);
+    const g = new THREE.IcosahedronGeometry(0.45, 0);
+    g.translate(x, 0.85, z);
+    push(g, C.green);
+  }
+  function chair(x, z, color = C.blue, back = 'e') {
+    box(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 0.42, 0.5, color);
+    const d = back === 'e' ? [x + 0.2, z - 0.25, x + 0.27, z + 0.25] : [x - 0.27, z - 0.25, x - 0.2, z + 0.25];
+    box(...d, 0.5, 1.0, color);
+    box(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0, 0.42, C.dark);
+  }
+  function table(x1, z1, x2, z2, h = 0.75, top = C.wood) {
+    box(x1, z1, x2, z2, h - 0.08, h, top);
+    box(x1 + 0.08, z1 + 0.08, x1 + 0.18, z2 - 0.08, 0, h - 0.08, C.metal);
+    box(x2 - 0.18, z1 + 0.08, x2 - 0.08, z2 - 0.08, 0, h - 0.08, C.metal);
+    solid(x1, z1, x2, z2);
+  }
+
+  // ---- ground, road, boundary --------------------------------------------
+  flat(-200, -250, 270, 180, -0.03, C.grass);
+  flat(-200, 76, 270, 98, 0.0, C.road);
+  for (let x = -198; x < 268; x += 9) flat(x, 86.8, x + 4, 87.2, 0.01, C.white);
+  flat(-16, 0, 16, 76, 0.02, C.paving); // entrance drive and plaza
+  flat(-38, -112, 53, 0, 0.015, C.paving); // walkways between blocks
+  flat(-44, 20, -16, 54, 0.02, C.paving2); // bus yard
+  flat(-2, -140, 80, -112, 0.02, C.paving); // north end
+
+  const fence = (x1, z1, x2, z2) => { box(x1, z1, x2, z2, 0, 2.2, C.wall2); solid(x1, z1, x2, z2); };
+  fence(-56, 59.6, -7, 60.2); fence(7, 59.6, 129, 60.2);
+  fence(-56, -145, -55.4, 60); fence(128.4, -145, 129, 60); fence(-56, -145.6, 129, -145);
+
+  // ---- main gate ----------------------------------------------------------
+  for (const x of [-7, 5.4]) { box(x, 58.8, x + 1.6, 61, 0, 6.4, C.wall); solid(x, 58.8, x + 1.6, 61); }
+  box(-7.3, 59, 7.3, 60.8, 4.9, 6.4, C.wall);
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 60.85, 10.8, 1.15, 0, { size: 90 });
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 58.95, 10.8, 1.15, Math.PI, { size: 90 });
+  // red gate leaves, swung open towards the campus
+  for (const x of [-5.3, 5.2]) {
+    for (let z = 54.5; z < 59; z += 0.45) box(x, z, x + 0.1, z + 0.12, 0.1, 2.6, C.red);
+    box(x, 54.5, x + 0.1, 59, 2.4, 2.55, C.red); box(x, 54.5, x + 0.1, 59, 0.25, 0.4, C.red);
+    solid(x, 54.5, x + 0.1, 59);
+  }
+  box(9, 55, 13, 58.5, 0, 3, C.wall); box(8.7, 54.7, 13.3, 58.8, 3, 3.3, C.maroon); solid(9, 55, 13, 58.5);
+  box(9.6, 54.94, 11.2, 55.02, 1, 2.2, C.glass);
+
+  // ---- front plaza, buses, garden ----------------------------------------
+  for (const [a, b, c, d] of [[-4, 14, 4, 14.2], [-4, 21.8, 4, 22], [-4, 14, -3.8, 22], [3.8, 14, 4, 22]]) flat(a, b, c, d, 0.05, C.road);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) pot(-1.5 + i, 17 + j);
+  solid(-1.9, 16.6, 1.9, 19.4);
+  for (let z = 3; z < 54; z += 6) { pot(-14.8, z); pot(14.8, z); }
+
+  function bus(x, z) {
+    box(x, z, x + 9, z + 2.5, 0.7, 2.9, C.yellow);
+    box(x + 0.4, z - 0.04, x + 8, z + 2.54, 1.8, 2.5, C.glass);
+    box(x - 0.04, z + 0.2, x + 0.1, z + 2.3, 1.5, 2.6, C.glass);
+    for (const dx of [1.6, 7.2]) for (const dz of [0.05, 2.45]) {
+      const g = new THREE.CylinderGeometry(0.55, 0.55, 0.3, 12);
+      g.rotateX(Math.PI / 2); g.translate(x + dx, 0.55, z + dz); push(g, C.dark);
+    }
+    solid(x, z, x + 9, z + 2.5);
+  }
+  for (let i = 0; i < 6; i++) { bus(-41, 23 + i * 5.2); if (i < 4) bus(-28, 23 + i * 5.2); }
+  lettering(['स्कूल बस · SCHOOL BUS'], -23.5, 2.2, 25.56, 6, 0.6, 0, { fg: '#1d1d1f' });
+
+  flat(20, 8, 50, 52, 0.04, C.soil);
+  for (let x = 22; x < 49; x += 3.6) for (let z = 10; z < 51; z += 3.8) tree(x + (z % 2), z, 0.8 + ((x * 7 + z) % 5) / 10);
+  solid(20, 8, 50, 52);
+  for (let z = -100; z < 55; z += 9) { tree(-49, z, 1.3); }
+  for (let x = -40; x < 125; x += 11) tree(x, -143, 1.1);
+
+  // ---- entrance facade ----------------------------------------------------
+  block(-38, -10, -18, 0, 7.6);
+  block(18, -10, 46, 0, 7.6);
+  room(-18, -10, -5, 0, 'e', -5);
+  room(5, -10, 18, 0, 'w', -5);
+  // porch over the open passage
+  box(-5, -10, 5, 0, 4.2, 8.6, C.wall);
+  box(-11.5, 0, 11.5, 1.6, 6.9, 8.9, C.wall);
+  for (const x of [-11.5, 10.9]) box(x, 0.9, x + 0.6, 1.6, 0, 6.9, C.wall);
+  solid(-11.5, 0.9, -10.9, 1.6); solid(10.9, 0.9, 11.5, 1.6);
+  for (let x = -10; x <= 10; x += 2.5) box(x, 0, x + 0.28, 1.45, 5.6, 6.9, C.drum); // slanted fins
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 7.9, 1.64, 21.5, 1.5, 0, { size: 90 });
+  box(-4.2, 0.0, 4.2, 0.1, 4.4, 5.6, C.glass);
+  for (let x = -3.6; x < 4; x += 0.9) box(x, 0.08, x + 0.08, 0.14, 4.4, 5.6, C.wall2);
+  for (const x of [-15, -12, -8, 8, 12, 15]) for (const y of [3, 6]) {
+    box(x - 0.4, -0.02, x + 0.4, 0.08, y - 0.4, y + 0.4, C.glass);
+    box(x - 0.45, 0.04, x + 0.45, 0.12, y - 0.04, y + 0.04, C.trim);
+    box(x - 0.04, 0.04, x + 0.04, 0.12, y - 0.45, y + 0.45, C.trim);
+  }
+  for (const x of [-14, 14]) { cyl(x, -5, 3.4, 7.9, 10.8, C.drum, 20); cyl(x, -5, 3.6, 10.8, 11.1, C.trim, 20); }
+  for (const x of [-10, -7.5, 7.5, 10]) pot(x, 2.4);
+  sign('रिसेप्शन', 'Reception', -5.6, 3.3, -5, 0.45);
+  sign('चिकित्सा कक्ष', 'Infirmary', 5.6, 3.3, -5, 0.45);
+  // reception: welcome board, desk, waiting seats
+  lettering(['स्वागत है · Welcome', 'DPS Varanasi'], -17.66, 2.3, -5, 5, 1.6, Math.PI / 2, { bg: '#14532d', fg: '#fff', size: 90 });
+  box(-14.4, -6.8, -13.4, -3.2, 0, 1.05, C.wood2); box(-14.5, -6.9, -13.3, -3.1, 1.05, 1.12, C.wood);
+  box(-14.1, -5.5, -14.0, -4.7, 1.2, 1.7, C.dark); solid(-14.4, -6.8, -13.4, -3.2);
+  for (const x of [-12.5, -11.5, -10.5, -9.5]) { chair(x, -8.9, C.maroon, 'w'); chair(x, -1.1, C.maroon, 'w'); }
+  for (const z of [-8.4, -1.6]) { cyl(-16.5, z, 0.3, 0, 0.6, C.court, 8, 0.4); cyl(-16.5, z, 0.5, 0.6, 1.6, C.green, 7, 0.1); }
+  // infirmary: two beds and a cupboard
+  for (const z of [-8.6, -3.2]) { box(13.5, z, 16.5, z + 1.4, 0.45, 0.65, C.white); box(16, z + 0.1, 16.4, z + 1.3, 0.65, 0.8, C.water); box(13.6, z + 0.1, 16.4, z + 1.3, 0, 0.45, C.metal); solid(13.5, z, 16.5, z + 1.4); }
+  box(17.1, -6.2, 17.7, -5, 0, 2, C.white); box(17.05, -5.75, 17.1, -5.45, 1.2, 1.8, C.red); box(17.05, -5.9, 17.1, -5.3, 1.38, 1.62, C.red);
+
+  // ---- courtyard ----------------------------------------------------------
+  flat(-6, -42, 2, -26, 0.03, C.grass); flat(10, -30, 16, -16, 0.03, C.grass);
+  for (const [x, z] of [[-4, -40], [-1, -29], [13, -28], [14, -18]]) pot(x, z);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(7, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: C.pink, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
+  dome.position.set(8, 6, -34); dome.scale.y = 0.6; scene.add(dome);
+  const ribs = new THREE.LineSegments(new THREE.WireframeGeometry(dome.geometry), new THREE.LineBasicMaterial({ color: 0x8a5a78 }));
+  ribs.position.copy(dome.position); ribs.scale.copy(dome.scale); scene.add(ribs);
+  for (const [x, z] of [[3, -39], [13, -39], [3, -29], [13, -29]]) { cyl(x, z, 0.2, 0, 6.4, C.metal); solid(x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
+  for (const z of [-22, -41]) { box(-2, z, 1, z + 0.6, 0.35, 0.5, C.wood); box(-1.8, z + 0.1, 0.8, z + 0.5, 0, 0.35, C.metal); solid(-2, z, 1, z + 0.6); }
+  sign('आँगन', 'Courtyard', 8, 4.4, -34);
+
+  // ---- west wing: classroom and library ----------------------------------
+  block(-38, -46, -28, -10, 7.6, { solar: true });
+  room(-28, -24, -14, -10, 'e', -17);
+  room(-28, -46, -14, -24, 'e', -34);
+  sign('कक्षा', 'Classroom', -13.2, 3.4, -17, 0.5);
+  sign('पुस्तकालय', 'Library', -13.2, 3.4, -34, 0.5);
+  // classroom: board on the west wall, desks facing it
+  box(-27.68, -20.5, -27.6, -13.5, 0.9, 2.7, C.dark);
+  lettering(['विद्या ददाति विनयम्', 'Knowledge gives humility'], -27.56, 1.8, -17, 6.6, 1.5, Math.PI / 2, { fg: '#e9f5ec', size: 80 });
+  table(-26.6, -13.6, -25.6, -12.2);
+  for (let x = -23.5; x <= -18; x += 2.2) for (const z of [-22, -19.6, -17, -14.4, -12]) {
+    table(x - 0.35, z - 0.6, x + 0.35, z + 0.6, 0.72, C.wood);
+    chair(x + 0.75, z, C.green, 'e');
+  }
+  // library
+  const spines = [C.red, C.blue, C.green, C.yellow, C.maroon, C.white];
+  function shelf(x1, z1, x2, z2) {
+    box(x1, z1, x2, z2, 0, 2.4, C.wood2); solid(x1, z1, x2, z2);
+    const alongX = x2 - x1 > z2 - z1;
+    const len = alongX ? x2 - x1 : z2 - z1;
+    for (let lv = 0; lv < 4; lv++) for (let i = 0; i < Math.floor(len / 0.3) - 1; i++) {
+      const p = 0.15 + i * 0.3, y = 0.15 + lv * 0.56, col = spines[(i * 5 + lv * 3) % spines.length];
+      if (alongX) box(x1 + p, z1 - 0.04, x1 + p + 0.22, z2 + 0.04, y, y + 0.42, col);
+      else box(x1 - 0.04, z1 + p, x2 + 0.04, z1 + p + 0.22, y, y + 0.42, col);
+    }
+  }
+  shelf(-27.6, -44, -27.1, -26);
+  shelf(-26, -45.6, -16, -45.1);
+  shelf(-26, -24.9, -16, -24.4);
+  for (const z of [-40, -35.5, -31]) {
+    table(-23.5, z - 0.9, -19.5, z + 0.9);
+    for (const x of [-22.6, -20.4]) { box(x - 0.25, z - 1.55, x + 0.25, z - 1.1, 0.42, 0.5, C.blue); box(x - 0.25, z + 1.1, x + 0.25, z + 1.55, 0.42, 0.5, C.blue); }
+  }
+
+  // ---- east wing: science and computer labs -------------------------------
+  block(36, -46, 46, -10, 7.6, { solar: true });
+  room(22, -28, 36, -10, 'w', -19);
+  room(22, -46, 36, -28, 'w', -37);
+  sign('विज्ञान लैब', 'Science lab', 21.2, 3.4, -19, 0.5);
+  sign('कंप्यूटर लैब', 'Computer lab', 21.2, 3.4, -37, 0.5);
+  for (const z of [-24.5, -19, -13.5]) {
+    table(27, z - 0.8, 33, z + 0.8, 0.95, C.dark);
+    for (let x = 27.6; x < 33; x += 1.1) {
+      cyl(x, z - 0.3, 0.14, 0.95, 1.2, [C.water, C.pink, C.yellow][Math.round(x) % 3], 8, 0.05);
+      cyl(x + 0.3, z + 0.35, 0.07, 0.95, 1.3, C.white, 8);
+    }
+  }
+  box(35.6, -23, 35.68, -15, 1.1, 2.7, C.white);
+  lettering(['H₂O · CO₂ · NaCl', 'पहले सुरक्षा · Safety first'], 35.56, 1.9, -19, 6.5, 1.4, -Math.PI / 2, { size: 80 });
+  for (const z of [-43, -39, -35, -31]) {
+    table(28, z - 0.5, 34, z + 0.5);
+    for (const x of [29, 31, 33]) {
+      box(x - 0.1, z - 0.35, x, z + 0.35, 0.78, 1.25, C.dark);
+      box(x - 0.11, z - 0.3, x - 0.1, z + 0.3, 0.83, 1.2, C.water);
+      box(x - 0.55, z - 0.3, x - 0.2, z + 0.3, 0.75, 0.78, C.metal);
+      chair(x - 1.0, z, C.maroon, 'w');
+    }
+  }
+
+  // ---- north block: auditorium and classrooms ------------------------------
+  block(-28, -112, -2, -92, 7.6, { solar: true });
+  block(-38, -112, -28, -56, 7.6, { solar: true });
+  room(-28, -92, -2, -56, 'e', -70, { h: 6.5, upper: 6.5, doorW: 4, floor: C.maroon });
+  sign('सभागार', 'Auditorium', -1, 4, -70, 0.7);
+  box(-27.7, -84, -22, -60, 0, 0.8, C.wood2); solid(-27.7, -84, -22, -60);
+  for (const [a, b] of [[-84, -79], [-65, -60]]) for (let z = a; z < b; z += 0.5) box(-27.7, z, -27.3 - ((z * 2) & 1) * 0.15, z + 0.5, 0.8, 5.6, C.red);
+  box(-27.7, -84, -27.2, -60, 5.4, 6.2, C.maroon);
+  lettering(['वार्षिक समारोह', 'Annual Function'], -27.56, 3.5, -72, 9, 2.4, Math.PI / 2, { fg: '#ffe8a3', size: 100 });
+  for (let x = -19; x <= -6; x += 1.7) for (let z = -88; z <= -59; z += 1.1) {
+    if (Math.abs(z + 70) < 2) continue; // aisle from the door
+    chair(x, z, C.red, 'e');
+  }
+  solid(-19.4, -88.4, -5.6, -72); solid(-19.4, -68, -5.6, -58.6);
+
+  // ---- amphitheatre ---------------------------------------------------------
+  for (let i = 0; i < 4; i++) {
+    const r = 5 + i * 1.7;
+    for (let k = 0; k <= 14; k++) {
+      const a = (Math.PI * k) / 14;
+      const x = 14 + Math.cos(a) * r, z = -88 + Math.sin(a) * r * 0.9;
+      if (Math.abs(x - 14) < 1.2) continue; // centre aisle
+      const g = new THREE.BoxGeometry((Math.PI * r) / 15, 0.25 + i * 0.22, 0.9);
+      g.rotateY(Math.PI / 2 - a); g.translate(x, (0.25 + i * 0.22) / 2, z);
+      push(g, i % 2 ? C.paving2 : C.wall2);
+    }
+  }
+  box(9, -95, 19, -90, 0, 0.4, C.wood); solid(9, -95, 19, -90);
+  box(9, -95.3, 19, -95, 0.4, 3.4, C.wall); solid(9, -95.3, 19, -95);
+  sign('मुक्ताकाश मंच', 'Amphitheatre', 14, 4.6, -93);
+
+  // ---- cafeteria --------------------------------------------------------------
+  room(30, -80, 50, -56, 'w', -68, { h: 4.2, upper: 7.6 });
+  block(30, -112, 55, -80, 7.6, { solar: true });
+  block(50, -80, 55, -56, 7.6);
+  sign('कैफ़ेटेरिया', 'Cafeteria', 29.2, 3.6, -68, 0.6);
+  box(47.5, -77, 49, -59, 0, 1.1, C.wood2); solid(47.5, -77, 49, -59);
+  lettering(['ताज़ा जूस · नारियल पानी', 'Fresh juice · Coconut water'], 49.6, 2.7, -68, 9, 1.6, -Math.PI / 2, { bg: '#14532d', fg: '#fff', size: 80 });
+  for (const [x, z] of [[36, -75], [40, -75], [44, -75], [36, -63], [40, -63], [44, -63], [41, -68]]) {
+    table(x - 0.8, z - 1.6, x + 0.8, z + 1.6);
+    for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.blue, 'w'); chair(x + 1.3, z + dz, C.blue, 'e'); }
+  }
+
+  // ---- indoor sports hall ----------------------------------------------------
+  room(66, -86, 92, -58, 's', 79, { h: 5.6, upper: 5.6, doorW: 4, floor: 0x3f7f5c, wall: C.white });
+  const vault = new THREE.CylinderGeometry(13.3, 13.3, 28, 24, 1, true, -Math.PI / 2, Math.PI);
+  vault.rotateX(-Math.PI / 2); vault.scale(1, 0.25, 1); vault.translate(79, 5.8, -72); push(vault, C.roof);
+  sign('इंडोर खेल', 'Indoor sports', 79, 4.6, -57, 0.7);
+  // badminton court, table-tennis tables, chess corner
+  for (const [a, b, c, d] of [[75, -83, 83, -82.9], [75, -65.1, 83, -65], [75, -83, 75.1, -65], [82.9, -83, 83, -65], [78.95, -83, 79.05, -65]]) flat(a, b, c, d, 0.09, C.white);
+  box(75, -74.05, 83, -73.95, 0.9, 1.6, C.white); solid(75, -74.1, 83, -73.9);
+  for (const [x, z] of [[68, -80], [68, -73], [86, -80], [86, -73]]) { table(x, z, x + 4, z + 2.2, 0.76, C.blue); box(x + 1.95, z - 0.1, x + 2.05, z + 2.3, 0.76, 0.93, C.white); }
+  for (const x of [69, 72.5, 85.5, 89]) {
+    table(x - 0.6, -65, x + 0.6, -63.8, 0.7, C.wood2);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) & 1) flat(x - 0.4 + i * 0.1, -64.8 + j * 0.1, x - 0.3 + i * 0.1, -64.7 + j * 0.1, 0.71, C.white);
+    chair(x - 1, -64.4, C.green, 'w'); chair(x + 1, -64.4, C.green, 'e');
+  }
+
+  // ---- playground --------------------------------------------------------------
+  flat(54, -50, 126, 56, 0.03, 0x7fae54);
+  flat(78, -28, 81, -8, 0.05, C.soil);
+  for (const z of [-27.5, -8.6]) for (const x of [79.1, 79.45, 79.8]) box(x, z, x + 0.08, z + 0.08, 0, 0.75, C.white);
+  for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2; cyl(79.5 + Math.cos(a) * 22, -18 + Math.sin(a) * 28, 0.2, 0, 0.12, C.white, 6); }
+  function goal(x, z1, z2) {
+    for (const z of [z1, z2]) box(x, z, x + 0.14, z + 0.14, 0, 2.4, C.white);
+    box(x, z1, x + 0.14, z2 + 0.14, 2.4, 2.54, C.white);
+    solid(x, z1, x + 0.14, z1 + 0.14); solid(x, z2, x + 0.14, z2 + 0.14);
+  }
+  flat(96, 8, 122, 46, 0.06, 0x2f8f5b); // futsal (position is a guess)
+  for (const z of [8, 26.9, 45.8]) flat(96, z, 122, z + 0.2, 0.08, C.white);
+  for (const x of [96, 121.8]) flat(x, 8, x + 0.2, 46, 0.08, C.white);
+  goal(101, 20, 25); goal(118, 20, 25);
+  sign('खेल का मैदान', 'Playground', 82, 5, -6);
+  sign('फ़ुटसल', 'Futsal', 109, 3.6, 27, 0.7);
+  // flag
+  cyl(58, -2, 0.1, 0, 9, C.metal); solid(57.8, -2.2, 58.2, -1.8);
+  box(58.1, -2.04, 60.5, -1.96, 8.3, 8.8, 0xff9933); box(58.1, -2.04, 60.5, -1.96, 7.8, 8.3, C.white); box(58.1, -2.04, 60.5, -1.96, 7.3, 7.8, 0x138808);
+
+  // ---- swimming pool (location is a guess) ------------------------------------
+  flat(80, -132, 112, -101, 0.04, C.paving);
+  flat(84, -128, 108, -106, 0.07, C.water);
+  solid(84, -128, 108, -106);
+  for (let z = -124.5; z < -108; z += 3.7) for (let x = 85; x < 107; x += 1.4) box(x, z, x + 0.7, z + 0.12, 0.07, 0.14, (Math.round(x) & 1) ? C.red : C.white);
+  for (const [a, b, c, d] of [[80, -133, 112, -132.7], [80, -132, 80.3, -100], [111.7, -132, 112, -100], [80, -100.3, 92, -100], [98, -100.3, 112, -100]]) {
+    box(a, b, c, d, 0, 1.3, C.blue); solid(a, b, c, d);
+  }
+  sign('तरणताल', 'Swimming pool', 96, 4, -116);
+
+  // ---- basketball courts ------------------------------------------------------
+  for (const x0 of [40, 56]) {
+    flat(x0, -138, x0 + 14, -115, 0.05, C.court);
+    flat(x0 + 4.5, -138, x0 + 9.5, -132, 0.07, C.blue); flat(x0 + 4.5, -121, x0 + 9.5, -115, 0.07, C.blue);
+    flat(x0, -126.6, x0 + 14, -126.4, 0.08, C.white);
+    for (const [z, d] of [[-137.6, 1], [-115.4, -1]]) {
+      cyl(x0 + 7, z, 0.12, 0, 3.4, C.metal); solid(x0 + 6.85, z - 0.15, x0 + 7.15, z + 0.15);
+      box(x0 + 6.1, z + d * 0.15, x0 + 7.9, z + d * 0.15 + 0.06, 2.9, 4, C.white);
+      const hoop = new THREE.TorusGeometry(0.3, 0.035, 6, 16);
+      hoop.rotateX(Math.PI / 2); hoop.translate(x0 + 7, 3.05, z + d * 0.55); push(hoop, C.red);
+    }
+  }
+  sign('बास्केटबॉल', 'Basketball', 55, 6, -127);
+
+  // ---- merge and light ----------------------------------------------------------
+  for (const [color, list] of buckets) {
+    for (const g of list) g.deleteAttribute('uv');
+    const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, flatShading: true }));
+    scene.add(mesh);
+    list.forEach((g) => g.dispose());
+  }
+  scene.background = new THREE.Color(0xbfe0f5);
+  scene.fog = new THREE.Fog(0xbfe0f5, 130, 340);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8468, 2.0));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.3);
+  sun.position.set(40, 80, 60);
+  scene.add(sun);
+
+  return { scene, colliders, blocks };
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DPS Varanasi virtual visit (draft)</title>
+<meta name="claude:search" content="A draft 3D walk-through of the DPS Varanasi campus for parents, with Hindi and English labels. Walk with an on-screen joystick or keyboard, take a guided tour, or jump to places from a map. A virtual school visit or campus tour; a preview that the school has not yet approved.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the campus"></canvas>
+
+<header id="top">
+  <div id="brand">
+    <b>DPS Varanasi · वर्चुअल भ्रमण</b>
+    <span>Draft preview · स्कूल की स्वीकृति बाकी है</span>
+  </div>
+  <button id="aboutBtn" class="round" aria-label="About this preview">i</button>
+</header>
+
+<div id="card" hidden>
+  <button id="cardClose" aria-label="Close">×</button>
+  <h2 id="cardTitle"></h2>
+  <h3 id="cardSub"></h3>
+  <p id="cardHi"></p>
+  <p id="cardEn" class="en"></p>
+  <div id="cardTag" class="tag"></div>
+</div>
+
+<div id="stick" hidden><div id="knob"></div></div>
+
+<nav id="bar">
+  <button id="mapBtn">🗺️<span>नक्शा Map</span></button>
+  <button id="prevBtn" hidden>◀<span>पीछे Back</span></button>
+  <button id="tourBtn" class="primary">▶<span id="tourLabel">टूर Tour</span></button>
+  <button id="exitBtn" hidden>✕<span>रोकें Stop</span></button>
+</nav>
+
+<div id="start" class="overlay">
+  <div class="panel">
+    <h1>अपने बच्चे का स्कूल घर बैठे देखें</h1>
+    <p class="en">Visit DPS Varanasi from home</p>
+    <button id="startTour" class="big primary">▶ गाइडेड टूर · Guided tour</button>
+    <button id="startWalk" class="big">🚶 खुद घूमें · Walk yourself</button>
+    <p class="how">घूमने के लिए नीचे बाएँ अंगूठा रखें, देखने के लिए स्क्रीन खिसकाएँ।<br>Left thumb to walk, drag to look. Keyboard: W A S D.</p>
+    <p class="note">यह एक मसौदा है। बाहरी ढाँचा नक्शे के आधार पर बनाया गया है; कमरे केवल नमूना हैं।<br>Draft: the outline follows the satellite map; rooms are samples, not photos.</p>
+  </div>
+</div>
+
+<div id="mapPanel" class="overlay" hidden>
+  <div class="panel wide">
+    <div class="head"><b>नक्शा · Map</b><button id="mapClose" class="round" aria-label="Close map">×</button></div>
+    <canvas id="map" width="740" height="860"></canvas>
+    <div id="mapList"></div>
+  </div>
+</div>
+
+<div id="about" class="overlay" hidden>
+  <div class="panel">
+    <div class="head"><b>इस पूर्वावलोकन के बारे में · About</b><button id="aboutClose" class="round" aria-label="Close">×</button></div>
+    <ul>
+      <li><b>वास्तविक · Real:</b> सुविधाओं के नाम स्कूल की वेबसाइट, ई-ब्रोशर और सार्वजनिक जानकारी से। Facility names come from the school's website, e-brochure and public disclosure.</li>
+      <li><b>नक्शे से · From the map:</b> गेट, इमारतों, आँगन, मैदान और कोर्ट की अनुमानित जगह सैटेलाइट दृश्य से। Approximate positions from the satellite view.</li>
+      <li><b>नमूना · Sample:</b> कमरों के अंदर का दृश्य काल्पनिक है। Room interiors are illustrative.</li>
+      <li><b>अनुमान · Guess:</b> कौन-सा कमरा या सुविधा किस इमारत में है, और स्विमिंग पूल की जगह, अभी पक्की नहीं है। Which building holds what, and where the pool is, is not yet confirmed.</li>
+    </ul>
+    <p class="note">किसी विद्यार्थी का चेहरा या नाम इस्तेमाल नहीं किया गया है। No student faces or names are used.</p>
+    <p><a href="https://dpsvaranasi.com/" target="_blank" rel="noopener">dpsvaranasi.com</a></p>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
