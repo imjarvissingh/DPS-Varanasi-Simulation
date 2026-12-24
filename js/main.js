@@ -209,7 +209,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.target.closest('#card') && e.code.startsWith('Arrow')) return;
+  if (e.target.closest?.('#card') && e.code.startsWith('Arrow')) return;
   if (e.code.startsWith('Arrow')) e.preventDefault();
   keys.add(e.code);
 });
