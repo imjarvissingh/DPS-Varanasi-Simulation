@@ -8,6 +8,7 @@ A walk-through of the DPS Varanasi campus that parents can open in a phone or co
 
 - Walk on your own, like a game: move with the round pad, drag to look. On a computer: `W A S D` or arrow keys (left and right arrows turn), `Shift` to go faster, or drag the pad with the mouse. Walls stop you.
 - Guided tour: from the main gate, stop by stop.
+- Reception and Help link to the admissions page on the school's website. No fees or dates are copied into the app.
 - The mini map shows your position and heading. Tap a dot to jump to an existing stop. Taps between nearby stops open the larger map. Choose a number or use the bilingual list there.
 - Open **?** to reread the instructions. Press Escape to close Help or Map. Use R and F to look up and down. The system reduced-motion setting skips automatic walks and fades.
 - Moving manually interrupts a guided walk. To recover your bearings, choose a stop from Map.

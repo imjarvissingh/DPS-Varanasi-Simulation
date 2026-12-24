@@ -71,6 +71,10 @@ check(await page.evaluate(() => document.activeElement.id === 'startTour'), 'wel
 // Jump to every place from the map.
 const places = await page.evaluate(() => window.__tour.PLACES.map((p) => ({ id: p.id, en: p.en, pos: p.pos })));
 await page.click('#startWalk');
+check(await page.locator('#hint .walk').isVisible(), 'walking hint not shown');
+await shot('00b-hint');
+await page.touchscreen.tap(250, 450);
+check(!(await page.locator('#hint').isVisible()), 'hint stayed after a touch');
 await page.click('#aboutBtn');
 check(await page.locator('#about .how [lang=en]').count() > 0, 'help not available');
 await page.keyboard.press('Escape');
@@ -95,6 +99,7 @@ for (const [i, p] of places.entries()) {
   if (await page.locator('#cardPhoto').isVisible()) {
     check(await page.locator('#cardImg').evaluate((i) => i.complete && i.naturalWidth > 0), `${p.id}: photo did not load`);
   }
+  if (p.id === 'reception') check(await page.locator('#cardAdmit').isVisible(), 'no admissions link at reception');
   await shot(`${String(i + 2).padStart(2, '0')}-${p.id}`);
 }
 

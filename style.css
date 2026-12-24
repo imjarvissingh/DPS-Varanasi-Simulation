@@ -25,7 +25,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b45309; outline-offs
 #cardMore { display: none; margin-top: 4px; padding: 6px 12px; min-height: 34px; background: #e7efe4; font-size: 12.5px; font-weight: 700; }
 #card.mini { right: auto; max-width: calc(100% - 16px); padding-bottom: 8px; }
 #card.mini #cardMore { display: inline-block; }
-#card.mini p, #card.mini .tag, #card.mini #cardPhoto, #card.mini #cardLink { display: none; }
+#card.mini p, #card.mini .tag, #card.mini #cardPhoto, #card.mini #cardLink, #card.mini #cardAdmit { display: none; }
+#cardAdmit { display: block; min-height: 44px; margin-top: 8px; padding: 10px; border-radius: 10px; border: 2px solid #14532d; color: #14532d; font-size: 14px; text-align: center; text-decoration: none; }
+#cardAdmit[hidden] { display: none; }
 #cardClose { position: absolute; top: 4px; right: 6px; width: 34px; height: 34px; background: none; font-size: 22px; }
 .tag { display: inline-block; margin-top: 8px; font-size: 11.5px; padding: 3px 8px; border-radius: 20px; }
 .tag.web { background: #dcfce7; color: #14532d; }
@@ -106,3 +108,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #10291d; box-shadow: 
   #miniBtn { width: 62px; }
 }
 @media (prefers-reduced-motion: reduce) { #fade { transition: none; } }
+
+/* first-time hints for touch screens; they never catch a touch */
+#hint { pointer-events: none; }
+#hint > span { position: fixed; background: #14532d; color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.35; text-align: center; box-shadow: 0 2px 12px #0005; }
+#hint .walk { left: 10px; bottom: calc(172px + env(safe-area-inset-bottom)); }
+#hint .look { right: 10px; top: 48%; }
+@media (hover: hover) and (pointer: fine) { #hint { display: none; } }
+@media (max-height: 550px) { #hint .walk { bottom: calc(96px + env(safe-area-inset-bottom)); } #hint .look { top: 40%; } }

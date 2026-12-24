@@ -70,6 +70,7 @@ function showCard(p, mini = false) {
       ? `▶ स्कूल के वीडियो में देखें · See it in the school’s video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')})`
       : '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
   }
+  $('cardAdmit').hidden = p.id !== 'reception';
   $('card').scrollTop = 0;
   $('card').hidden = false;
 }
@@ -404,7 +405,16 @@ $('mapClose').onclick = $('aboutClose').onclick = closePanel;
 $('about').querySelector('ul').before($('instructions').cloneNode(true));
 $('about').querySelector('.how').removeAttribute('id');
 $('aboutBtn').onclick = () => openPanel('about');
-$('startWalk').onclick = () => { closePanel(); roaming = true; $('mapBtn').focus(); };
+// say where to drag, until the visitor first touches the view or presses a key
+let hintTimer;
+function hideHint() { clearTimeout(hintTimer); $('hint').hidden = true; }
+canvas.addEventListener('pointerdown', hideHint);
+addEventListener('keydown', hideHint);
+$('startWalk').onclick = () => {
+  closePanel(); roaming = true; $('mapBtn').focus();
+  $('hint').hidden = false;
+  hintTimer = setTimeout(hideHint, 9000);
+};
 $('startTour').onclick = () => { closePanel(); goStop(0); $('tourBtn').focus(); };
 
 drawMap(true);

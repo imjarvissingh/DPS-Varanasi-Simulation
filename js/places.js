@@ -59,7 +59,7 @@ export const PLACES = [
     textEn: 'Aanandam (pre-primary to Grade 2), Jigyasa (3–5), Chetna (6–8), Samarpan (9–12).',
   },
   {
-    id: 'classroom', video: 560, hi: 'स्मार्ट कक्षा', en: 'Smart classroom', pos: [-16, -17], look: [-28, -17], path: [[-10, -17]],
+    id: 'classroom', video: 62, hi: 'स्मार्ट कक्षा', en: 'Smart classroom', pos: [-16, -17], look: [-28, -17], path: [[-10, -17]],
     zone: [-28, -24, -14, -10], tag: 'sample',
     textHi: 'स्कूल के अनुसार 62 कक्षा-कक्ष हैं, तकनीक से सुसज्जित।',
     textEn: 'The school reports 62 classrooms, with technology-enabled teaching.',
@@ -77,7 +77,7 @@ export const PLACES = [
     textEn: 'Physics, chemistry, biology, mathematics and tinkering labs.',
   },
   {
-    id: 'computer', video: 1006, hi: 'कंप्यूटर लैब', en: 'Computer lab', pos: [24, -37], look: [36, -37], path: [[19, -19], [19, -37]],
+    id: 'computer', video: 1009, hi: 'कंप्यूटर लैब', en: 'Computer lab', pos: [24, -37], look: [36, -37], path: [[19, -19], [19, -37]],
     zone: [22, -46, 36, -28], tag: 'sample',
     textHi: 'वेबसाइट के अनुसार डिजिटल पढ़ाई के लिए क्रोमबुक उपलब्ध हैं।',
     textEn: 'The website says Chromebooks support daily digital learning.',
