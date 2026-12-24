@@ -69,8 +69,8 @@ function showCard(p, mini = false) {
   if (href) {
     $('cardLink').href = href;
     $('cardLink').textContent = p.video !== undefined
-      ? `▶ स्कूल के वीडियो में देखें · See it in the school’s video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')})`
-      : '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
+      ? `▶ असली जगह स्कूल के वीडियो में देखें · See the real place in the school video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')})`
+      : p.linkText || '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
   }
   $('cardAdmit').hidden = p.id !== 'reception';
   $('cardPano').hidden = !p.pano;

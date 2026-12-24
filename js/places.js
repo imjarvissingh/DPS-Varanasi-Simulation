@@ -19,7 +19,7 @@
 export const TAGS = {
   web: '✓ स्कूल की सार्वजनिक जानकारी · Listed by the school',
   sat: '◎ जगह नक्शे से · Position from satellite view',
-  sample: '✎ कमरा नमूना · Sample room, location not confirmed',
+  sample: '✎ नमूना कमरा, असली जगह तय नहीं · Sample room, actual location not confirmed yet',
   video: '▶ स्कूल के वीडियो में दिखा · In the school’s video, location a guess',
   guess: '? जगह अनुमानित · Location is a guess',
 };
@@ -73,14 +73,14 @@ export const PLACES = [
   {
     id: 'science', video: 982, hi: 'विज्ञान प्रयोगशाला', en: 'Science lab', pos: [24, -19], look: [36, -19], path: [[-11, -34], [-9, -21], [19, -19]],
     zone: [22, -28, 36, -10], tag: 'sample',
-    textHi: 'भौतिकी, रसायन, जीवविज्ञान, गणित और टिंकरिंग लैब।',
-    textEn: 'Physics, chemistry, biology, mathematics and tinkering labs.',
+    textHi: 'भौतिकी, रसायन, जीवविज्ञान और गणित की प्रयोगशालाएँ।',
+    textEn: 'Physics, chemistry, biology and mathematics labs.',
   },
   {
     id: 'computer', video: 1009, hi: 'कंप्यूटर लैब', en: 'Computer lab', pos: [24, -37], look: [36, -37], path: [[19, -19], [19, -37]],
     zone: [22, -46, 36, -28], tag: 'sample',
-    textHi: 'वेबसाइट के अनुसार डिजिटल पढ़ाई के लिए क्रोमबुक उपलब्ध हैं।',
-    textEn: 'The website says Chromebooks support daily digital learning.',
+    textHi: 'स्कूल की वेबसाइट के अनुसार, रोज़ की डिजिटल पढ़ाई में क्रोमबुक का उपयोग होता है।',
+    textEn: 'According to the school website, Chromebooks are used in everyday digital learning.',
   },
   {
     id: 'arts', video: 946, hi: 'संगीत, नृत्य और कला कक्ष', en: 'Music, dance and art', pos: [23, -4.5], look: [31, -4.5], path: [[19, -37], [20, -12], [20, -7]],
@@ -101,7 +101,19 @@ export const PLACES = [
     textEn: 'Open-air space for outdoor learning and performances.',
   },
   {
-    id: 'cafeteria', video: 1020, hi: 'कैफ़ेटेरिया', en: 'Cafeteria', pos: [32, -68], look: [48, -68], path: [[27, -70]],
+    id: 'tinkering', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ स्कूल की वेबसाइट पर पढ़ें · Read on the school’s website', hi: 'टिंकरिंग लैब', en: 'Tinkering lab', pos: [-6, -102], look: [-14, -102], path: [[3, -74], [3, -101], [-1, -102]],
+    zone: [-15, -112, -2, -92], tag: 'sample',
+    textHi: 'औज़ारों और तकनीक के साथ खुद करके सीखने की जगह।',
+    textEn: 'Hands-on work with tools and technology, as the school’s website describes it.',
+  },
+  {
+    id: 'stemlang', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ स्कूल की वेबसाइट पर पढ़ें · Read on the school’s website', hi: 'STEM और भाषा लैब', en: 'STEM and language labs', pos: [33, -102], look: [42, -102], path: [[-1, -102], [3, -101], [27, -102], [31, -102]],
+    zone: [30, -112, 43, -92], tag: 'sample',
+    textHi: 'स्कूल की वेबसाइट पर STEM और भाषा प्रयोगशालाएँ बताई गई हैं।',
+    textEn: 'STEM and language labs are listed on the school’s website.',
+  },
+  {
+    id: 'cafeteria', video: 1020, hi: 'कैफ़ेटेरिया', en: 'Cafeteria', pos: [32, -68], look: [48, -68], path: [[31, -102], [27, -102], [27, -70]],
     zone: [30, -80, 50, -56], tag: 'sample',
     textHi: 'संतुलित भोजन; गैस वाले पेय नहीं। भुगतान मासिक कूपन से।',
     textEn: 'Balanced meals and no aerated drinks; paid with monthly coupons.',

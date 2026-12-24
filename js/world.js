@@ -7,6 +7,8 @@ import { createBuilder } from './builder.js';
 
 export const BOUNDS = { x1: -54, x2: 128, z1: -143, z2: 75 };
 
+const SERIF = '"Times New Roman", "Noto Serif", serif';
+
 export function buildWorld(mobile = false) {
   const scene = new THREE.Scene();
   const colliders = []; // [x1, z1, x2, z2]
@@ -19,7 +21,7 @@ export function buildWorld(mobile = false) {
 
   const C = {
     grass: 0x8a9a55, soil: 0xbba27a, paving: 0xc9c0ae, paving2: 0xaaa08c, road: 0x55565a,
-    wall: 0xf1ebdd, wall2: 0xdccfae, trim: 0xb9a882, glass: 0x42525e, roof: 0xbdb6a6,
+    wall: 0xf2e9d3, wall2: 0xdccfae, trim: 0xb9a882, glass: 0x42525e, roof: 0xbdb6a6,
     drum: 0xefebdf, solar: 0x26374f, wood: 0xa57650, wood2: 0x79543a, green: 0x35603f,
     leaf: 0x5c8a3c, leaf2: 0x47702f, trunk: 0x8a735a, red: 0x9d3b32, yellow: 0xe6a817,
     white: 0xf4f3ee, dark: 0x34343a, metal: 0xa9b0b4, blue: 0x38628f, maroon: 0x74303c,
@@ -47,7 +49,7 @@ export function buildWorld(mobile = false) {
   const flat = (x1, z1, x2, z2, y, color, kind) => box(x1, z1, x2, z2, y - 0.04, y, color, kind);
 
   // ---- text ---------------------------------------------------------------
-  function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#1d1d1f', size = 96, weight = 700 } = {}) {
+  function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#1d1d1f', size = 96, weight = 700, font = 'system-ui, "Noto Sans Devanagari", sans-serif' } = {}) {
     const cv = document.createElement('canvas');
     const scale = mobile && w > 512 ? 512 / w : 1;
     cv.width = w * scale; cv.height = Math.max(1, Math.round(h * scale));
@@ -57,7 +59,7 @@ export function buildWorld(mobile = false) {
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     lines.forEach((t, i) => {
       let s = size;
-      do { c.font = `${weight} ${s}px system-ui, "Noto Sans Devanagari", sans-serif`; s -= 4; }
+      do { c.font = `${weight} ${s}px ${font}`; s -= 4; }
       while (c.measureText(t).width > w - 40 && s > 12);
       // the last argument squeezes a long line instead of cutting it off
       c.fillText(t, w / 2, (h * (i + 0.5)) / lines.length, w - 24);
@@ -93,10 +95,42 @@ export function buildWorld(mobile = false) {
     for (const k of [-0.4, 0.4]) bar([x + tx * wide * k, 0, z + tz * wide * k], [x + tx * wide * k, y - high / 2, z + tz * wide * k], 0.05, C.metal);
   }
 
+  // A board covered in short coloured scribbles. Not real names or signatures.
+  function signatures(x, y, z, wide, high) {
+    const cv = document.createElement('canvas');
+    cv.width = mobile ? 512 : 1024; cv.height = Math.round(cv.width * high / wide);
+    const c = cv.getContext('2d');
+    c.fillStyle = '#f7f5ee'; c.fillRect(0, 0, cv.width, cv.height);
+    c.scale(cv.width / 1024, cv.width / 1024);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const inks = ['#c0392b', '#1f6fb2', '#2e8b57', '#d9822b', '#7b4fa3', '#333a40', '#c2447a'];
+    const tall = 1024 * high / wide;
+    c.lineCap = 'round';
+    for (let row = 6; row < tall - 6; row += 11) {
+      for (let px = 4 + rnd() * 14; px < 1000; px += 6) {
+        c.strokeStyle = inks[Math.floor(rnd() * inks.length)]; c.lineWidth = 1.4 + rnd();
+        c.beginPath(); c.moveTo(px, row + rnd() * 6);
+        for (let k = 2 + Math.floor(rnd() * 4); k > 0; k--) {
+          c.quadraticCurveTo(px + 3 + rnd() * 4, row - 5 + rnd() * 12, px + 8, row + rnd() * 6);
+          px += 8;
+        }
+        c.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = mobile ? 1 : 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xe8e8e8 }));
+    m.position.set(x, y, z);
+    scene.add(m);
+  }
+
   // ---- room fittings (drawn after the school's tour video) ----------------
   // A small printed board. Low-resolution, to stay light on phones.
   function plate(lines, x, y, z, wide, high, rot = 0, { bg = '#ffffff', fg = '#14532d' } = {}) {
-    lettering(lines, x, y, z, wide, high, rot, { bg, fg, w: 256, h: Math.max(32, Math.round(256 * high / wide)), size: 48 });
+    const w = wide > 3 ? 512 : 256, h = Math.max(48, Math.round(w * high / wide));
+    lettering(lines, x, y, z, wide, high, rot, { bg, fg, w, h, size: Math.min(w / 5, Math.floor(h * 0.76 / lines.length)) });
   }
   // A slab on a wall. face: the way it looks ('n' | 's' | 'e' | 'w'); a, b: along the wall.
   function onWall(face, at, a, b, y1, y2, color, depth = 0.05) {
@@ -334,8 +368,8 @@ export function buildWorld(mobile = false) {
   // ---- main gate ----------------------------------------------------------
   for (const x of [-7, 5.4]) { box(x, 58.8, x + 1.6, 61, 0, 6.4, C.wall); solid(x, 58.8, x + 1.6, 61); }
   box(-7.3, 59, 7.3, 60.8, 4.9, 6.4, C.wall);
-  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 60.85, 10.8, 1.15, 0, { size: 90 });
-  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 58.95, 10.8, 1.15, Math.PI, { size: 90 });
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 60.85, 10.8, 1.15, 0, { size: 90, fg: '#1f2a24', font: SERIF });
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 5.65, 58.95, 10.8, 1.15, Math.PI, { size: 90, fg: '#1f2a24', font: SERIF });
   // red gate leaves, swung open towards the campus
   for (const x of [-5.3, 5.2]) {
     for (let z = 54.55; z < 59; z += 0.3) { bar([x + 0.05, 0.12, z], [x + 0.05, 2.55, z], 0.028, C.red, 'paint', 8); cyl(x + 0.05, z, 0.05, 2.55, 2.68, C.gold, 8, 0.005); }
@@ -368,7 +402,22 @@ export function buildWorld(mobile = false) {
     contact(x, z, x + 9, z + 2.5, 0.05, 0.55);
     solid(x, z, x + 9, z + 2.5);
   }
-  for (let i = 0; i < 6; i++) { bus(-41, 23 + i * 5.2); if (i < 4) bus(-28, 23 + i * 5.2); }
+  const names = { position: [], uv: [] }; // both sides of every bus, drawn as one mesh
+  for (let i = 0; i < 6; i++) for (const x of i < 4 ? [-41, -28] : [-41]) {
+    const z = 23 + i * 5.2;
+    bus(x, z);
+    for (const [ax, bx, at] of [[x + 6.5, x + 2.4, z - 0.035], [x + 2.4, x + 6.5, z + 2.535]]) {
+      names.position.push(ax, 0.98, at, bx, 0.98, at, bx, 1.33, at, ax, 0.98, at, bx, 1.33, at, ax, 1.33, at);
+      names.uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+    }
+  }
+  {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(names.position, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(names.uv, 2));
+    const map = textTexture(['DELHI PUBLIC SCHOOL'], { w: 768, h: 66, bg: '#1d5c3a', fg: '#fff', size: 56 });
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, color: 0xdddddd })));
+  }
   lettering(['स्कूल बस · SCHOOL BUS'], -23.5, 2.2, 25.56, 6, 0.6, 0, { fg: '#1d1d1f' });
 
   flat(20, 8, 50, 52, 0.04, C.soil);
@@ -391,7 +440,7 @@ export function buildWorld(mobile = false) {
   for (const x of [-11.5, 10.9]) box(x, 0.9, x + 0.6, 1.6, 0, 6.9, C.wall);
   solid(-11.5, 0.9, -10.9, 1.6); solid(10.9, 0.9, 11.5, 1.6);
   for (let x = -10; x <= 10; x += 2.5) box(x, 0, x + 0.28, 1.45, 5.6, 6.9, C.drum); // slanted fins
-  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 7.9, 1.64, 21.5, 1.5, 0, { size: 90 });
+  lettering(['DELHI PUBLIC SCHOOL VARANASI'], 0, 7.9, 1.64, 21.5, 1.5, 0, { size: 92, fg: '#1f2a24', font: SERIF });
   box(-4.2, 0.0, 4.2, 0.1, 4.4, 5.6, C.glass);
   for (let x = -3.6; x < 4; x += 0.9) box(x, 0.08, x + 0.08, 0.14, 4.4, 5.6, C.wall2);
   for (const x of [-15, -12, -8, 8, 12, 15]) for (const y of [3, 6]) {
@@ -424,8 +473,8 @@ export function buildWorld(mobile = false) {
   cyl(4.5, -2.4, 0.3, 0, 0.8, C.metal, 12); solid(4.2, -2.7, 4.8, -2.1);
   plate(['संबद्धता · AFFILIATION'], -4.97, 2.1, -2.2, 1.8, 1.1, Math.PI / 2);
   plate(['सूचना · NOTICE'], 4.97, 2.1, -8.9, 1.6, 1.1, -Math.PI / 2);
-  for (let i = 0; i < 26; i++) box(-4.8 + i * 0.37, 0.02, -4.52 + i * 0.37, 0.06, 3.5 + (i % 3) * 0.18, 3.62 + (i % 3) * 0.18, [C.red, C.blue, C.green, C.orange, C.maroon][i % 5]); // painted signatures on the beam
   box(-5, -0.02, 5, 0.02, 3.4, 4.2, C.lining);
+  signatures(0, 3.9, 0.035, 9.8, 0.92); // coloured signatures, as in the tour video
   // giant chess and snakes-and-ladders boards beside the porch
   box(-10.2, 0.02, -7.2, 0.12, 0.5, 3.5, C.white);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) & 1) box(-10.2 + i * 0.375, 0.1, -9.825 + i * 0.375, 0.15, 0.5 + j * 0.375, 0.875 + j * 0.375, C.dark);
@@ -454,13 +503,29 @@ export function buildWorld(mobile = false) {
     }
     solid(Math.min(x, x + dir * 2.7), 10, Math.max(x, x + dir * 2.7), 30);
   }
-  // curved green ribbed awning over the school's name
-  const awning = new THREE.CylinderGeometry(1.5, 1.5, 21, 14, 1, true, 0, Math.PI);
-  awning.rotateZ(Math.PI / 2); awning.scale(1, 0.55, 1); awning.translate(0, 8.95, 0.9); push(awning, C.teal);
-  for (let x = -10.5; x <= 10.5; x += 1.5) {
-    const rib = new THREE.TorusGeometry(1.52, 0.05, 4, 14, Math.PI);
-    rib.rotateY(Math.PI / 2); rib.scale(1, 0.55, 1); rib.translate(x, 8.95, 0.9); push(rib, C.drum);
+  // scalloped green roof over the school's name, and a green ledge above the upper windows
+  for (let k = 0; k < 5; k++) {
+    const r = 2.1, shape = new THREE.Shape();
+    shape.absarc(0, 0, r, 0, Math.PI, false);
+    shape.absarc(0, 0, r - 0.16, Math.PI, 0, true);
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false, curveSegments: 12 });
+    g.scale(1, 0.34, 1); g.translate(-10.5 + r + k * 4.2, 8.93, 0); push(g, C.teal, 'paint');
+    const lip = new THREE.TorusGeometry(r - 0.08, 0.05, 4, 16, Math.PI);
+    lip.scale(1, 0.34, 1); lip.translate(-10.5 + r + k * 4.2, 8.93, 2.01); push(lip, C.drum, 'paint');
   }
+  box(-10.6, 0, 10.6, 2.02, 8.86, 8.95, C.teal);
+  box(-5, 0, 5, 0.7, 10.66, 10.82, C.teal);
+  for (let x = -4.45; x < 4; x += 1.8) for (const dx of [0.35, 0.72]) box(x + dx, 0.05, x + dx + 0.04, 0.09, 9.7, 10.6, C.white);
+  // standee boards along the left of the forecourt
+  for (const [z, bg] of [[7, '#a8285a'], [11, '#f4efe2'], [15, '#5b3b8c']]) {
+    const fg = bg === '#f4efe2' ? '#14532d' : '#fff';
+    box(-11.08, z - 0.6, -11.0, z + 0.6, 0.45, 2.35, C.white);
+    for (const dz of [-0.5, 0.5]) box(-11.1, z + dz - 0.03, -11.04, z + dz + 0.03, 0, 0.45, C.metal);
+    plate(['स्वागत', 'Welcome', 'DPS Varanasi'], -10.98, 1.4, z, 1.08, 1.8, Math.PI / 2, { bg, fg });
+    contact(-11.3, z - 0.6, -10.8, z + 0.6); solid(-11.1, z - 0.6, -10.98, z + 0.6);
+  }
+  // pale kerbs along the drive and the bus yard
+  for (const [a, b, c, d] of [[-16.14, 0, -16, 59.4], [16, 0, 16.14, 8], [16, 52, 16.14, 59.4], [-44.14, 20, -44, 54], [-44, 54, -16, 54.14], [-44, 19.86, -16.14, 20]]) box(a, b, c, d, 0, 0.11, 0xd5d1c6);
 
   // ---- trophy cabinet and goals wall (location is a guess) ------------------
   const goalNames = ['No poverty', 'Zero hunger', 'Good health', 'Education', 'Gender equality', 'Clean water', 'Clean energy', 'Decent work', 'Industry', 'Less inequality', 'Cities', 'Consumption', 'Climate action', 'Life below water', 'Life on land', 'Peace', 'Partnerships'];
@@ -673,7 +738,7 @@ export function buildWorld(mobile = false) {
   for (const x of [27, 32]) { fan(x, -37); tube(x, -42); tube(x, -32); }
 
   // ---- north block: auditorium and classrooms ------------------------------
-  block(-28, -112, -2, -92, 7.6, { solar: true });
+  block(-28, -112, -15, -92, 7.6, { solar: true });
   block(-38, -112, -28, -56, 7.6, { solar: true });
   room(-28, -92, -2, -56, 'e', -70, { h: 6.5, upper: 6.5, doorW: 4, floor: C.stage });
   sign('सभागार', 'Auditorium', -1.84, 3.6, -70, Math.PI / 2, { wide: 3 });
@@ -726,7 +791,8 @@ export function buildWorld(mobile = false) {
 
   // ---- cafeteria --------------------------------------------------------------
   room(30, -80, 50, -56, 'w', -68, { h: 4.2, upper: 7.6 });
-  block(30, -112, 55, -80, 7.6, { solar: true });
+  block(43, -112, 55, -80, 7.6, { solar: true });
+  block(30, -92, 43, -80, 7.6);
   block(50, -80, 55, -56, 7.6);
   sign('कैफ़ेटेरिया', 'Cafeteria', 29.95, 3.35, -68, -Math.PI / 2);
   // long pale-green ledge on the far wall with the food-care posters above it
@@ -746,6 +812,55 @@ export function buildWorld(mobile = false) {
   }
 
   for (const x of [34, 40, 46]) for (const z of [-75, -68, -61]) box(x - 0.6, z - 0.06, x + 0.6, z + 0.06, 4.14, 4.19, 0xfffdf2, 'lamp');
+
+  // ---- tinkering lab (sample room) ---------------------------------------------
+  room(-15, -112, -2, -92, 'e', -102);
+  sign('टिंकरिंग लैब', 'Tinkering lab', -1.84, 3.25, -102, Math.PI / 2);
+  flat(-14.7, -111.7, -2.3, -92.3, 0.08, C.tile);
+  onWall('e', -14.68, -108, -96, 0.95, 2.6, 0xc9a878, 0.04); // pegboard with tools
+  for (let z = -107.5, i = 0; z < -96.5; z += 0.85, i++) {
+    onWall('e', -14.68, z, z + 0.08, 1.3, 2.2, i % 2 ? C.dark : C.metal, 0.08);
+    onWall('e', -14.68, z - 0.1, z + 0.18, i % 3 ? 2.2 : 1.15, i % 3 ? 2.34 : 1.3, i % 2 ? C.red : C.blue, 0.09);
+  }
+  for (const z of [-108, -96.5]) {
+    table(-12, z - 0.8, -6, z + 0.8, 0.85, C.wood);
+    for (const x of [-11, -9, -7]) { cyl(x, z + (z < -102 ? 1.4 : -1.4), 0.2, 0.55, 0.62, C.teal, 14); cyl(x, z + (z < -102 ? 1.4 : -1.4), 0.04, 0, 0.55, C.metal, 8); }
+    for (const x of [-11.2, -7.4]) { // small 3D printers
+      for (const dx of [0, 0.5]) for (const dz of [-0.25, 0.25]) box(x + dx, z + dz, x + dx + 0.04, z + dz + 0.04, 0.85, 1.4, C.dark);
+      box(x, z - 0.25, x + 0.54, z + 0.29, 1.36, 1.4, C.dark); box(x + 0.05, z - 0.2, x + 0.49, z + 0.24, 0.85, 0.9, C.metal); box(x + 0.2, z - 0.06, x + 0.34, z + 0.08, 1.14, 1.24, C.orange);
+    }
+    rbox(-9.5, z - 0.2, -8.8, z + 0.2, 0.92, 1.1, C.yellow, 0.05); // a small wheeled robot
+    for (const x of [-9.4, -8.9]) for (const dz of [-0.24, 0.24]) { const g = new THREE.CylinderGeometry(0.09, 0.09, 0.06, 14); g.rotateX(Math.PI / 2); g.translate(x, 0.94, z + dz); push(g, C.dark); }
+  }
+  plate(['सोचो · बनाओ · परखो', 'Think · Make · Test'], -8.5, 2.5, -111.66, 4.2, 1.2, 0, { bg: '#14532d', fg: '#fff' });
+  for (const x of [-11.5, -6]) pane('n', -92.32, x, 1.6);
+  for (const x of [-11, -6]) { fan(x, -102); tube(x, -108); tube(x, -96); }
+
+  // ---- STEM and language labs (sample room) -------------------------------------
+  room(30, -112, 43, -92, 'w', -102);
+  sign('STEM · भाषा लैब', 'STEM · Language labs', 29.95, 3.25, -102, -Math.PI / 2);
+  flat(30.3, -111.7, 42.7, -92.3, 0.08, C.tile);
+  for (const z of [-109.6, -106.4]) { // language booths with screens and headphones
+    table(33, z - 0.4, 41, z + 0.4, 0.75, C.lining);
+    for (let x = 33.7; x < 41; x += 1.75) {
+      box(x - 0.85, z - 0.4, x - 0.81, z + 0.4, 0.75, 1.2, C.sage);
+      rbox(x - 0.3, z - 0.3, x + 0.3, z - 0.26, 0.9, 1.25, C.dark, 0.012); box(x - 0.03, z - 0.3, x + 0.03, z - 0.27, 0.75, 0.9, C.dark);
+      const band = new THREE.TorusGeometry(0.09, 0.015, 6, 14, Math.PI); band.translate(x + 0.45, 0.8, z + 0.1); push(band, C.dark);
+      for (const dx of [-0.09, 0.09]) rbox(x + 0.45 + dx - 0.03, z + 0.06, x + 0.45 + dx + 0.03, z + 0.14, 0.76, 0.84, C.dark, 0.02);
+      chair(x, z + 0.95, C.blue, 's');
+    }
+  }
+  for (const x of [34.5, 39]) { // science tables with a globe and a molecule model
+    table(x - 1.4, -97, x + 1.4, -95.4, 0.8, C.wood);
+    const globe = new THREE.SphereGeometry(0.22, 20, 14); globe.translate(x - 0.7, 1.16, -96.2); push(globe, C.blue);
+    cyl(x - 0.7, -96.2, 0.14, 0.8, 0.84, C.dark, 14); cyl(x - 0.7, -96.2, 0.02, 0.84, 0.95, C.brass, 8);
+    const atoms = [[0.6, 1.15, 0], [0.35, 0.95, 0.2], [0.9, 0.98, -0.15], [0.62, 1.42, 0.05]];
+    atoms.forEach(([dx, y, dz], i) => { const a = new THREE.SphereGeometry(i ? 0.07 : 0.1, 14, 10); a.translate(x + dx, y, -96.2 + dz); push(a, [C.dark, C.red, C.white, C.red][i]); if (i) bar([x + 0.6, 1.15, -96.2], [x + dx, y, -96.2 + dz], 0.015, C.metal); });
+    bar([x + 0.6, 0.8, -96.2], [x + 0.6, 1.15, -96.2], 0.015, C.metal);
+  }
+  plate(['विज्ञान · तकनीक · भाषा', 'Science · Technology · Language'], 42.66, 2.4, -102, 4.6, 1.2, -Math.PI / 2, { bg: '#f3e6c8', fg: '#5a3a24' });
+  for (const x of [33.5, 39.5]) pane('n', -92.32, x, 1.6);
+  for (const x of [34, 39]) { fan(x, -102); tube(x, -108); tube(x, -96); }
 
   // ---- indoor sports hall ----------------------------------------------------
   room(66, -86, 92, -58, 's', 79, { h: 5.6, upper: 5.6, doorW: 4, floor: C.court, wall: C.drum });
@@ -821,7 +936,9 @@ export function buildWorld(mobile = false) {
   flat(84, -128, 108, -106, 0.07, C.water);
   solid(84, -128, 108, -106);
   for (const [x1, z1, x2, z2, col] of [[87, -125, 92, -120, 0x6fc3a0], [94, -116, 100, -110, 0x8fc8d8], [101, -124, 105, -118, 0xe3c65a], [89, -113, 93, -109, 0xd99a5a]]) flat(x1, z1, x2, z2, 0.075, col); // shapes on the pool floor
-  for (let z = -124.5; z < -108; z += 3.7) for (let x = 85; x < 107; x += 1.4) box(x, z, x + 0.7, z + 0.12, 0.07, 0.14, (Math.round(x) & 1) ? C.orange : C.white);
+  for (let z = -124.5; z < -108; z += 3.7) {
+    for (let x = 84.1, k = 0; x < 107.6; x += 0.5, k++) box(x, z, x + 0.46, z + 0.09, 0.07, 0.12, k < 4 || k > 42 ? C.red : (k >> 1) & 1 ? 0x2f6fae : C.white);
+  }
   for (let z = -126.4; z < -108; z += 3.1) box(108.3, z, 109.2, z + 0.8, 0.04, 0.55, C.white); // starting blocks
   for (const z of [-126, -108.2]) for (const dz of [0, 0.5]) { box(84.0, z + dz, 84.08, z + dz + 0.06, 0.04, 0.95, C.metal); box(83.6, z + dz, 84.08, z + dz + 0.06, 0.89, 0.95, C.metal); }
   for (const [a, b, c, d] of [[80, -133, 112, -132.7], [80, -132, 80.3, -100], [80, -100.3, 92, -100], [98, -100.3, 112, -100]]) {

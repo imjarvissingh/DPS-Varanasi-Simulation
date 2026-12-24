@@ -126,3 +126,6 @@ body.pano #visit > :not(#view) { display: none !important; }
 #hint .look { right: 10px; top: 48%; }
 @media (hover: hover) and (pointer: fine) { #hint { display: none; } }
 @media (max-height: 550px) { #hint .walk { bottom: calc(96px + env(safe-area-inset-bottom)); } #hint .look { top: 40%; } }
+
+/* narrow phones: a smaller mini map, so more of the view shows */
+@media (max-width: 420px) and (min-height: 551px) { #miniBtn { width: 80px; } }
