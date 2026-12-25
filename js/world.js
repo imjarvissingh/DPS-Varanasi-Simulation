@@ -592,19 +592,63 @@ export function buildWorld(mobile = false) {
   solid(31.6, -9.7, 31.7, -0.3);
 
   // ---- children's play area (position is a guess) ---------------------------
-  flat(-37, 2, -18, 18, 0.05, 0x799a52);
-  for (const x of [-34, -31]) for (const z of [6, 8]) cyl(x, z, 0.12, 0, 2, C.blue, 8);
+  // Equipment and artificial turf follow the school website's photo.
+  const turf = 0x5fa35a;
+  flat(-37, 2, -18, 18, 0.05, turf, 'grass');
+  for (const [a, b, c, d] of [[-37.4, 1.6, -17.6, 2], [-37.4, 18, -17.6, 18.4], [-37.4, 2, -37, 18], [-18, 2, -17.6, 18]]) flat(a, b, c, d, 0.06, C.yellow);
+  // climbing tower with a red stair slide, a blue slide and a green tube slide
+  for (const x of [-34, -31]) for (const z of [6, 8]) cyl(x, z, 0.12, 0, 2.5, C.blue, 8);
   box(-34, 6, -31, 8, 1.4, 1.55, C.yellow); box(-34.3, 5.7, -30.7, 8.3, 2.5, 2.65, C.yellow);
-  for (let i = 0; i < 8; i++) box(-31 + i * 0.4, 6.4, -30.6 + i * 0.4, 7.6, 1.3 - i * 0.17, 1.42 - i * 0.17, C.red); // slide
-  solid(-34.3, 5.7, -27.8, 8.3);
+  for (let i = 0; i < 8; i++) box(-31 + i * 0.4, 6.4, -30.6 + i * 0.4, 7.6, 1.3 - i * 0.17, 1.42 - i * 0.17, C.red);
+  function chute(x, z1, z2, y1, y2, color) { // a sloping slide running south
+    const len = Math.hypot(z2 - z1, y1 - y2), tilt = Math.atan2(y1 - y2, z2 - z1);
+    for (const [dx, w, up, high] of [[0, 0.8, 0, 0.05], [-0.42, 0.07, 0.09, 0.2], [0.42, 0.07, 0.09, 0.2]]) {
+      const g = new THREE.BoxGeometry(w, high, len).toNonIndexed();
+      g.translate(dx, up, 0); g.rotateX(tilt); g.translate(x, (y1 + y2) / 2, (z1 + z2) / 2);
+      push(g, color, 'paint');
+    }
+  }
+  chute(-33, 8, 10.8, 1.5, 0.18, C.blue);
+  const spiral = new THREE.CatmullRomCurve3([[-34, 2.1, 6.4], [-35.2, 1.8, 6], [-36.1, 1.4, 4.9], [-35.4, 1, 3.6], [-34.1, 0.65, 3.6], [-33.2, 0.35, 4.3]].map((p) => new THREE.Vector3(...p)));
+  push(new THREE.TubeGeometry(spiral, 36, 0.38, 10).toNonIndexed(), C.green, 'paint');
+  solid(-36.6, 3.1, -27.8, 8.3); solid(-33.5, 8.3, -32.5, 10.9);
+  // swings with red seats
   for (const x of [-26, -21]) cyl(x, 12, 0.1, 0, 2.6, C.blue, 8);
   box(-26, 11.92, -21, 12.08, 2.5, 2.65, C.blue);
-  const tunnel = new THREE.CylinderGeometry(0.7, 0.7, 2.6, 14, 1, true);
-  tunnel.rotateZ(Math.PI / 2); tunnel.translate(-33, 0.7, 14.6); push(tunnel, C.yellow);
-  for (const x of [-34.3, -31.7]) { const rim = new THREE.TorusGeometry(0.7, 0.08, 6, 16); rim.rotateY(Math.PI / 2); rim.translate(x, 0.7, 14.6); push(rim, C.blue); }
-  solid(-34.4, 13.9, -31.6, 15.3);
-  for (const x of [-24.6, -22.4]) { box(x - 0.35, 11.8, x + 0.35, 12.2, 0.55, 0.65, C.dark); box(x - 0.31, 11.98, x - 0.28, 12.02, 0.65, 2.5, C.metal); box(x + 0.28, 11.98, x + 0.31, 12.02, 0.65, 2.5, C.metal); }
+  for (const x of [-24.6, -22.4]) { rbox(x - 0.35, 11.78, x + 0.35, 12.22, 0.55, 0.68, C.red, 0.06); box(x - 0.31, 11.98, x - 0.28, 12.02, 0.65, 2.5, C.metal); box(x + 0.28, 11.98, x + 0.31, 12.02, 0.65, 2.5, C.metal); }
   solid(-26.1, 11.7, -20.9, 12.3);
+  // yellow crawl tunnels with blue end boards
+  for (const [x, z] of [[-33, 14.6], [-30, 16]]) {
+    const tunnel = new THREE.CylinderGeometry(0.7, 0.7, 2.6, 16, 1, true);
+    tunnel.rotateZ(Math.PI / 2); tunnel.translate(x, 0.75, z); push(tunnel, C.yellow);
+    const bore = new THREE.CylinderGeometry(0.66, 0.66, 2.6, 16, 1, true).toNonIndexed(); // the inside, seen through the ends
+    const at = bore.attributes.position, up = bore.attributes.normal;
+    for (let i = 0; i < at.count; i += 3) for (const t of [at, up]) {
+      const p = [t.getX(i + 1), t.getY(i + 1), t.getZ(i + 1)];
+      t.setXYZ(i + 1, t.getX(i + 2), t.getY(i + 2), t.getZ(i + 2)); t.setXYZ(i + 2, ...p);
+    }
+    for (let i = 0; i < up.count; i++) up.setXYZ(i, -up.getX(i), -up.getY(i), -up.getZ(i));
+    bore.rotateZ(Math.PI / 2); bore.translate(x, 0.75, z); push(bore, 0xc9a02c, 'paint');
+    for (const ex of [x - 1.33, x + 1.33]) {
+      box(ex - 0.05, z - 0.95, ex + 0.05, z - 0.68, 0, 1.45, C.blue); box(ex - 0.05, z + 0.68, ex + 0.05, z + 0.95, 0, 1.45, C.blue);
+      box(ex - 0.05, z - 0.68, ex + 0.05, z + 0.68, 1.44, 1.68, C.blue); box(ex - 0.05, z - 0.68, ex + 0.05, z + 0.68, 0, 0.08, C.blue);
+      const rim = new THREE.TorusGeometry(0.7, 0.09, 8, 20); rim.rotateY(Math.PI / 2); rim.translate(ex, 0.75, z); push(rim, C.blue);
+    }
+    solid(x - 1.4, z - 0.95, x + 1.4, z + 0.95);
+  }
+  // spring riders
+  for (const [x, z, col] of [[-23, 4.2, C.yellow], [-21, 6.2, C.red], [-23.6, 7.6, C.blue], [-20.4, 9, C.yellow]]) {
+    for (let y = 0.08; y < 0.45; y += 0.08) { const coil = new THREE.TorusGeometry(0.13, 0.025, 6, 12); coil.rotateX(Math.PI / 2); coil.translate(x, y, z); push(coil, C.dark); }
+    rbox(x - 0.36, z - 0.14, x + 0.32, z + 0.14, 0.45, 0.72, col, 0.12);
+    rbox(x + 0.16, z - 0.13, x + 0.44, z + 0.13, 0.66, 1.0, col, 0.12);
+    bar([x + 0.14, 0.86, z - 0.24], [x + 0.14, 0.86, z + 0.24], 0.02, C.dark, 'paint');
+    solid(x - 0.4, z - 0.2, x + 0.45, z + 0.2);
+  }
+  // merry-go-round
+  cyl(-26.2, 5.2, 1.15, 0.22, 0.32, C.red, 20); cyl(-26.2, 5.2, 0.12, 0, 0.95, C.metal, 8);
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2, x = -26.2 + Math.cos(a) * 1.05, z = 5.2 + Math.sin(a) * 1.05; bar([x, 0.32, z], [x, 0.92, z], 0.025, C.blue, 'paint'); bar([x, 0.92, z], [-26.2, 0.95, 5.2], 0.02, C.blue, 'paint'); }
+  solid(-27.4, 4, -25, 6.4);
+  for (const [x, z] of [[-19, 16.6], [-36, 16.6]]) pot(x, z);
   sign('खेल क्षेत्र', 'Play area', -18.6, 1.9, 4, Math.PI / 2, { wide: 1.8, posts: true });
 
   // ---- courtyard ----------------------------------------------------------
@@ -651,8 +695,8 @@ export function buildWorld(mobile = false) {
   // library: tall open shelves, portrait panels above, reading tables, magazine rack
   flat(-27.7, -45.7, -14.3, -24.3, 0.08, C.tile);
   const spines = [0x8c4038, 0x3c5a7c, 0x4c6b4a, 0xc29a4a, 0x6e3844, 0xd8d0bc, 0x45464c, 0x9a7256];
-  function shelf(x1, z1, x2, z2) {
-    box(x1, z1, x2, z2, 0, 2.4, C.beige); solid(x1, z1, x2, z2);
+  function shelf(x1, z1, x2, z2, [back, post, board] = [C.beige, C.wood, C.wood2]) {
+    box(x1, z1, x2, z2, 0, 2.4, back); solid(x1, z1, x2, z2);
     const alongX = x2 - x1 > z2 - z1;
     const len = alongX ? x2 - x1 : z2 - z1;
     for (let lv = 0; lv < 4; lv++) {
@@ -663,18 +707,18 @@ export function buildWorld(mobile = false) {
         else box(x1 - 0.04, z1 + p, x2 + 0.04, z1 + p + w, y, y + tall, col, 'plain');
         p += w + ((i * 29) % 23 === 0 ? 0.16 : 0.008);
       }
-      if (alongX) box(x1, z1 - 0.07, x2, z2 + 0.07, y - 0.05, y, C.wood2); else box(x1 - 0.07, z1, x2 + 0.07, z2, y - 0.05, y, C.wood2);
+      if (alongX) box(x1, z1 - 0.07, x2, z2 + 0.07, y - 0.05, y, board); else box(x1 - 0.07, z1, x2 + 0.07, z2, y - 0.05, y, board);
     }
     // wooden uprights and a crown, so the shelves read as glass-fronted cabinets
     for (let p = 0; p <= len - 0.08; p += (len - 0.08) / Math.max(1, Math.round(len / 1.5))) {
-      if (alongX) box(x1 + p, z1 - 0.07, x1 + p + 0.08, z2 + 0.07, 0, 2.4, C.wood);
-      else box(x1 - 0.07, z1 + p, x2 + 0.07, z1 + p + 0.08, 0, 2.4, C.wood);
+      if (alongX) box(x1 + p, z1 - 0.07, x1 + p + 0.08, z2 + 0.07, 0, 2.4, post);
+      else box(x1 - 0.07, z1 + p, x2 + 0.07, z1 + p + 0.08, 0, 2.4, post);
     }
-    box(x1 - 0.08, z1 - 0.08, x2 + 0.08, z2 + 0.08, 2.4, 2.55, C.wood);
+    box(x1 - 0.08, z1 - 0.08, x2 + 0.08, z2 + 0.08, 2.4, 2.55, post);
   }
   shelf(-27.6, -44, -27.1, -26);
   shelf(-26, -45.6, -16, -45.1);
-  shelf(-26, -24.9, -16, -24.4);
+  shelf(-26, -24.9, -16, -24.4, [0x3f8f34, 0x4fae3d, 0x58b845]);
   for (let z = -43.6; z < -26.6; z += 1.3) { onWall('e', -27.68, z, z + 0.9, 2.6, 3.3, C.wood2); onWall('e', -27.68, z + 0.08, z + 0.82, 2.68, 3.22, C.frame, 0.07); }
   for (const z of [-40, -35.5, -31]) {
     table(-23.5, z - 0.9, -19.5, z + 0.9);
@@ -732,8 +776,9 @@ export function buildWorld(mobile = false) {
   for (const x of [27, 32]) { fan(x, -21.7); fan(x, -16.3); }
   flat(22.3, -45.7, 35.7, -28.3, 0.08, C.tile);
   for (const z of [-43, -39, -35, -31]) {
-    table(28, z - 0.5, 34, z + 0.5, 0.75, 0xbdbdb4);
+    table(28, z - 0.5, 34, z + 0.5, 0.75, 0xd8c9a2);
     for (const x of [29, 31, 33]) {
+      box(x + 0.08, z - 0.45, x + 0.11, z + 0.45, 0.25, 0.71, C.blue);
       rbox(x - 0.075, z - 0.29, x - 0.035, z + 0.29, 0.87, 1.23, C.dark, 0.012);
       build.quad([[x - 0.077, 0.89, z - 0.27], [x - 0.077, 0.89, z + 0.27], [x - 0.077, 1.21, z + 0.27], [x - 0.077, 1.21, z - 0.27]], 0xffffff, 'screen');
       bar([x - 0.04, 0.75, z], [x - 0.04, 0.95, z], 0.025, C.dark, 'paint');
@@ -756,6 +801,7 @@ export function buildWorld(mobile = false) {
   sign('सभागार', 'Auditorium', -1.84, 3.6, -70, Math.PI / 2, { wide: 3 });
   box(-27.7, -84, -22, -60, 0, 0.8, C.wood); solid(-27.7, -84, -22, -60);
   box(-22, -84, -21.9, -60, 0, 0.8, C.wood2);
+  box(-27.7, -84, -22, -60, 0.8, 0.815, 0x9a4a2a, 'wood'); // polished boards
   for (const [a, b] of [[-84, -79], [-65, -60]]) for (let z = a; z < b; z += 1.2) box(-27.7, z, -27.3 + (Math.round(z) & 1) * 0.3, z + 0.9, 0.8, 5.0, C.dark);
   const timber = 0xd29b5c;
   for (const z of [-84.6, -60]) box(-22.2, z, -21.95, z + 0.6, 0.8, 5.0, timber);
@@ -780,14 +826,27 @@ export function buildWorld(mobile = false) {
   for (const x of [-20, -15, -10, -5]) for (const z of [-86, -78, -70, -62]) { cyl(x, z, 0.18, 6.46, 6.49, 0xfffdf2, 16, 0.18, 'lamp'); halo(x, z, 6.495, 0.8, 0.8); }
 
   // ---- amphitheatre ---------------------------------------------------------
+  // curved steps and a green stage, as in the school website's photo
+  const hub = [14, -93];
+  function arc(r1, r2, from, to, y, high, color, kind) { // angles either side of due south
+    const a0 = -Math.PI / 2 + from, a1 = -Math.PI / 2 + to;
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, r2, a0, a1, false);
+    shape.absarc(0, 0, r1, a1, a0, true);
+    const g = new THREE.ExtrudeGeometry(shape, { depth: high, bevelEnabled: false, curveSegments: 14 });
+    g.rotateX(-Math.PI / 2); g.translate(hub[0], y, hub[1]);
+    push(g, color, kind);
+  }
   for (let i = 0; i < 4; i++) {
-    const z = -86.5 + i * 2, h = 0.22 + i * 0.22;
-    for (const [a, b] of [[6, 12.8], [15.2, 22]]) { // centre aisle
-      box(a, z, b, z + 2, 0, h - 0.05, C.court);
-      box(a, z, b, z + 2, h - 0.05, h, C.paving2);
+    const r = 6.4 + i * 1.9, h = 0.17 + i * 0.17;
+    for (const [from, to] of [[-0.8, -0.07], [0.07, 0.8]]) { // centre aisle
+      arc(r, r + 1.9, from, to, 0, h, 0xd5d1c6, 'concrete');
+      arc(r + 0.75, r + 1.9, from, to, h, 0.02, 0x5fa35a, 'grass');
     }
   }
-  box(9, -95, 19, -90, 0, 0.4, C.wood); solid(9, -95, 19, -90);
+  arc(0.05, 4.2, -Math.PI / 2, Math.PI / 2, 0, 0.4, 0xd5d1c6, 'concrete');
+  arc(0.05, 3.8, -Math.PI / 2, Math.PI / 2, 0.4, 0.02, 0x3f9a5c, 'fabric');
+  box(9.8, -95, 18.2, -93, 0, 0.4, 0xd5d1c6); box(10.2, -95, 17.8, -93, 0.4, 0.42, 0x3f9a5c, 'fabric'); solid(9.8, -95, 18.2, -89);
   box(5, -95.3, 23, -95, 0, 3.4, C.wall); solid(5, -95.3, 23, -95);
   // black chess-piece silhouettes
   for (const [i, x] of [6.6, 8.6, 10.6, 17.4, 19.4, 21.4].entries()) {
@@ -819,7 +878,8 @@ export function buildWorld(mobile = false) {
   for (const y of [0.5, 1.2, 1.9]) box(47.6, -57.2, 49.6, -56.5, y, y + 0.05, C.dark); // metal rack
   for (const x of [47.6, 49.55]) box(x, -57.2, x + 0.05, -56.5, 0, 2.2, C.dark); solid(47.6, -57.2, 49.6, -56.5);
   for (const [x, z] of [[36, -75], [40, -75], [44, -75], [36, -63], [40, -63], [44, -63], [41, -68]]) {
-    table(x - 0.8, z - 1.6, x + 0.8, z + 1.6, 0.75, 0xe9e6dc);
+    table(x - 0.8, z - 1.6, x + 0.8, z + 1.6, 0.75, 0xeee3a8);
+    box(x - 0.8, z - 1.6, x + 0.8, z + 1.6, 0.675, 0.71, 0xd9c479);
     for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.orange, 'w'); chair(x + 1.3, z + dz, C.orange, 'e'); }
   }
 
@@ -974,8 +1034,8 @@ export function buildWorld(mobile = false) {
 
   // ---- basketball courts ------------------------------------------------------
   for (const x0 of [40, 56]) {
-    flat(x0, -138, x0 + 14, -115, 0.05, C.court);
-    flat(x0 + 4.5, -138, x0 + 9.5, -132, 0.07, C.blue); flat(x0 + 4.5, -121, x0 + 9.5, -115, 0.07, C.blue);
+    flat(x0, -138, x0 + 14, -115, 0.05, 0x8fb9d4, 'court');
+    flat(x0 + 4.5, -138, x0 + 9.5, -132, 0.07, 0xc98b8f, 'court'); flat(x0 + 4.5, -121, x0 + 9.5, -115, 0.07, 0xc98b8f, 'court');
     flat(x0, -126.6, x0 + 14, -126.4, 0.08, C.white);
     for (const [z, d] of [[-137.6, 1], [-115.4, -1]]) {
       cyl(x0 + 7, z, 0.12, 0, 3.4, C.metal); solid(x0 + 6.85, z - 0.15, x0 + 7.15, z + 0.15);
@@ -983,6 +1043,15 @@ export function buildWorld(mobile = false) {
       const hoop = new THREE.TorusGeometry(0.3, 0.035, 6, 16);
       hoop.rotateX(Math.PI / 2); hoop.translate(x0 + 7, 3.05, z + d * 0.55); push(hoop, C.red);
     }
+  }
+  // fence behind and beside the courts
+  for (const [x1, z1, x2, z2] of [[39, -139.3, 71, -139.2], [39, -139.3, 39.1, -115], [70.9, -139.3, 71, -115]]) {
+    const alongX = x2 - x1 > z2 - z1, len = alongX ? x2 - x1 : z2 - z1;
+    for (let p = 0; p <= len; p += 3) { const x = alongX ? x1 + p : x1, z = alongX ? z1 : z1 + p; box(x, z, x + 0.1, z + 0.1, 0, 3.6, C.blue); }
+    for (const y of [1.1, 2.4, 3.5]) box(x1, z1, x2, z2, y, y + 0.07, C.blue);
+    for (let p = 0.25; p < len; p += 0.25) { const x = alongX ? x1 + p : x1 + 0.04, z = alongX ? z1 + 0.04 : z1 + p; box(x, z, x + 0.012, z + 0.012, 0.1, 3.5, C.metal); }
+    for (let y = 0.35; y < 3.5; y += 0.25) box(alongX ? x1 : x1 + 0.04, alongX ? z1 + 0.04 : z1, alongX ? x2 : x1 + 0.052, alongX ? z1 + 0.052 : z2, y, y + 0.012, C.metal);
+    solid(x1, z1, x2, z2);
   }
   sign('बास्केटबॉल', 'Basketball', 39, 2, -112, 0, { posts: true });
 
@@ -993,7 +1062,6 @@ export function buildWorld(mobile = false) {
     lawns: [
       { x1: 16, z1: -100, x2: 96, z2: 74, y: -0.03, tone: groundTone }, // field and playground
       { x1: -44, z1: 54, x2: -16, z2: 74, y: -0.03, tone: groundTone },
-      { x1: -37, z1: 2, x2: -18, z2: 18, y: 0.05, colour: 0x799a52 }, // play area
       { x1: -6, z1: -42, x2: 2, z2: -26, y: 0.03, colour: C.grass }, // courtyard
       { x1: 10, z1: -30, x2: 16, z2: -16, y: 0.03, colour: C.grass },
     ],

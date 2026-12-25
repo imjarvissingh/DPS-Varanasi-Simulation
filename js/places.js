@@ -127,8 +127,8 @@ export const PLACES = [
   {
     id: 'ground', video: 430, hi: 'खेल का मैदान', en: 'Playground', pos: [68, -22], look: [100, -4], path: [[79, -53], [68, -45]],
     zone: [54, -50, 126, 56], tag: 'sat',
-    textHi: 'क्रिकेट और फ़ुटबॉल के लिए खुला मैदान। फ़ुटसल मैदान की जगह अनुमानित है।',
-    textEn: 'Open field for cricket and football. The futsal ground’s spot is a guess.',
+    textHi: 'क्रिकेट और फ़ुटबॉल के लिए खुला मैदान; स्कूल स्केटिंग, कराटे, योग और एरोबिक्स भी सिखाता है। फ़ुटसल मैदान की जगह अनुमानित है।',
+    textEn: 'Open field for cricket and football; the school also offers skating, karate, yoga and aerobics. The futsal ground’s spot is a guess.',
   },
   {
     id: 'pool', video: 532, hi: 'तरणताल', en: 'Swimming pool', pos: [95, -97], look: [95, -120], path: [[68, -45], [98, -52], [98, -94]],
@@ -145,8 +145,8 @@ export const PLACES = [
   {
     id: 'play', video: 890, hi: 'बच्चों का खेल क्षेत्र', en: 'Children’s play area', pos: [-23, 18], look: [-31, 7], path: null,
     zone: [-38, 2, -18, 19], tag: 'guess',
-    textHi: 'झूलों और स्लाइड के साथ खेलने की खुली जगह।',
-    textEn: 'Open play space with swings and slides.',
+    textHi: 'कृत्रिम घास पर सुरंग, स्लाइड और झूले, स्कूल की तस्वीर के अनुसार। परिसर में इसकी जगह अनुमानित है।',
+    textEn: 'Tunnels, slides and swings on artificial turf, after the school’s photo. Its spot on campus is a guess.',
   },
   {
     id: 'buses', video: 1033, hi: 'बस पार्किंग', en: 'School buses', pos: [-10, 36], look: [-30, 36], path: null,
