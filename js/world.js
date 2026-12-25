@@ -14,6 +14,8 @@ export function buildWorld(mobile = false) {
   const colliders = []; // [x1, z1, x2, z2]
   const interiors = [[-5, -10, 5, 0, 4.2]]; // roofed spaces, starting with the passage
   const blocks = []; // building footprints, also drawn on the map
+  const trees = []; // where leaves can fall from
+  const paved = []; // ground where no grass grows
   const build = createBuilder(scene, mobile);
   const { bar, contact, crease, foliage } = build;
 
@@ -33,7 +35,7 @@ export function buildWorld(mobile = false) {
   for (const [kind, names] of Object.entries({
     plaster: ['wall', 'wall2', 'lining', 'drum', 'trim'], ceiling: ['ceiling'], tile: ['floor', 'tile'], wood: ['wood', 'wood2', 'beige'],
     paving: ['paving', 'paving2'], asphalt: ['road'], soil: ['soil'], grass: ['grass'], court: ['court'], metal: ['metal', 'brass', 'gold'],
-    glass: ['glass'], water: ['water'], fabric: ['curtain', 'carpet', 'stage'], plain: ['board', 'sage'], concrete: ['roof'],
+    glass: ['glass'], fabric: ['curtain', 'carpet', 'stage'], plain: ['board', 'sage'], concrete: ['roof'],
   })) for (const n of names) KINDS.set(C[n], kind);
   for (const [hex, kind] of [[0x799a52, 'grass'], [0x2f8f5b, 'grass'], [0x3f9963, 'plaster'], [0xd29b5c, 'wood'], [0xd5d1c6, 'concrete'], [0xc8e2ea, 'metal'], [0xbfdde6, 'glass']]) KINDS.set(hex, kind);
   const kindOf = (hex) => KINDS.get(hex) || 'paint';
@@ -46,7 +48,10 @@ export function buildWorld(mobile = false) {
     g.translate(x, (y1 + y2) / 2, z);
     push(g, color, kind);
   }
-  const flat = (x1, z1, x2, z2, y, color, kind) => box(x1, z1, x2, z2, y - 0.04, y, color, kind);
+  const flat = (x1, z1, x2, z2, y, color, kind) => {
+    if (y < 0.1 && color !== C.grass && color !== 0x799a52) paved.push([x1, z1, x2, z2, y]);
+    box(x1, z1, x2, z2, y - 0.04, y, color, kind);
+  };
 
   // ---- text ---------------------------------------------------------------
   function textTexture(lines, { w = 1024, h = 256, bg = null, fg = '#1d1d1f', size = 96, weight = 700, font = 'system-ui, "Noto Sans Devanagari", sans-serif' } = {}) {
@@ -152,10 +157,15 @@ export function buildWorld(mobile = false) {
     const rail = face === 's' || face === 'n' ? [[c - w / 2 - 0.36, 3.12, at + out * 0.13], [c + w / 2 + 0.36, 3.12, at + out * 0.13]] : [[at + out * 0.13, 3.12, c - w / 2 - 0.36], [at + out * 0.13, 3.12, c + w / 2 + 0.36]];
     bar(rail[0], rail[1], 0.018, C.metal);
   }
+  // light spilling from a lamp onto the ceiling above it
+  function halo(x, z, y, rx, rz, strength = 0.55) {
+    build.quad([[x - rx, y, z - rz], [x + rx, y, z - rz], [x + rx, y, z + rz], [x - rx, y, z + rz]], 0xfff1c8, 'halo', strength);
+  }
   // Ceiling tube light and fan.
   function tube(x, z) {
     rbox(x - 0.66, z - 0.08, x + 0.66, z + 0.08, 3.7, 3.79, C.white, 0.03);
     rbox(x - 0.6, z - 0.045, x + 0.6, z + 0.045, 3.66, 3.71, 0xfffdf2, 0.02, 'lamp');
+    halo(x, z, 3.795, 1.25, 0.5);
   }
   function fan(x, z) {
     bar([x, 3.8, z], [x, 3.48, z], 0.018, C.metal);
@@ -290,6 +300,7 @@ export function buildWorld(mobile = false) {
     blocks.push([x1, z1, x2, z2]);
   }
   function tree(x, z, s = 1) {
+    trees.push([x, z, s]);
     const green = (Math.round(x + z) & 1) ? C.leaf : C.leaf2;
     bar([x, 0, z], [x, 2.1 * s, z], 0.2 * s, C.trunk, 'bark', 8, 0.12 * s);
     for (const [dx, dy, dz] of [[0.8, 3.1, 0.3], [-0.7, 3.3, -0.4], [0.1, 3.7, -0.7]]) bar([x, 1.8 * s, z], [x + dx * s, dy * s, z + dz * s], 0.1 * s, C.trunk, 'bark', 6, 0.03 * s);
@@ -330,14 +341,15 @@ export function buildWorld(mobile = false) {
   }
 
   // ---- ground, road, boundary --------------------------------------------
+  const patch = (x, z) => Math.sin(x * 0.091 + Math.sin(z * 0.057) * 2.1) * Math.sin(z * 0.083 + Math.sin(x * 0.049) * 1.7);
+  const dry = new THREE.Color(0xa39a68), lush = new THREE.Color(0x748a46);
+  const groundTone = (x, z, c) => c.set(C.grass).lerp(patch(x, z) > 0 ? dry : lush, Math.min(1, Math.abs(patch(x, z)) * 0.9 + Math.abs(patch(x * 3.3, z * 3.1)) * 0.25));
   {
     const g = new THREE.PlaneGeometry(470, 430, 72, 66).rotateX(-Math.PI / 2).translate(35, -0.03, -35).toNonIndexed();
     const p = g.attributes.position, col = [], uv = [], c = new THREE.Color();
-    const noise = (x, z) => Math.sin(x * 0.091 + Math.sin(z * 0.057) * 2.1) * Math.sin(z * 0.083 + Math.sin(x * 0.049) * 1.7);
-    const dry = new THREE.Color(0xa39a68), lush = new THREE.Color(0x748a46);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
-      c.set(C.grass).lerp(noise(x, z) > 0 ? dry : lush, Math.min(1, Math.abs(noise(x, z)) * 0.9 + Math.abs(noise(x * 3.3, z * 3.1)) * 0.25));
+      groundTone(x, z, c);
       col.push(c.r, c.g, c.b); uv.push(x / 3.2, z / 3.2);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -765,7 +777,7 @@ export function buildWorld(mobile = false) {
   }
   solid(-19.4, -88.4, -5.6, -72); solid(-19.4, -68, -5.6, -58.6);
 
-  for (const x of [-20, -15, -10, -5]) for (const z of [-86, -78, -70, -62]) cyl(x, z, 0.18, 6.46, 6.5, 0xfffdf2, 16, 0.18, 'lamp');
+  for (const x of [-20, -15, -10, -5]) for (const z of [-86, -78, -70, -62]) { cyl(x, z, 0.18, 6.46, 6.49, 0xfffdf2, 16, 0.18, 'lamp'); halo(x, z, 6.495, 0.8, 0.8); }
 
   // ---- amphitheatre ---------------------------------------------------------
   for (let i = 0; i < 4; i++) {
@@ -811,7 +823,7 @@ export function buildWorld(mobile = false) {
     for (const dz of [-1, 0, 1]) { chair(x - 1.3, z + dz, C.orange, 'w'); chair(x + 1.3, z + dz, C.orange, 'e'); }
   }
 
-  for (const x of [34, 40, 46]) for (const z of [-75, -68, -61]) box(x - 0.6, z - 0.06, x + 0.6, z + 0.06, 4.14, 4.19, 0xfffdf2, 'lamp');
+  for (const x of [34, 40, 46]) for (const z of [-75, -68, -61]) { box(x - 0.6, z - 0.06, x + 0.6, z + 0.06, 4.14, 4.19, 0xfffdf2, 'lamp'); halo(x, z, 4.195, 1.3, 0.6); }
 
   // ---- tinkering lab (sample room) ---------------------------------------------
   room(-15, -112, -2, -92, 'e', -102);
@@ -891,7 +903,7 @@ export function buildWorld(mobile = false) {
   }
   plate(['नेट न छुएँ', 'Do not touch the net'], 74.2, 1.1, -73.6, 0.8, 0.45);
   onWall('s', -85.66, 77.6, 80.4, 0, 2.5, C.white, 0.06); onWall('s', -85.66, 78.97, 79.03, 0, 2.5, C.metal, 0.09); onWall('s', -85.66, 77.6, 80.4, 2.6, 3.2, 0xbfdde6, 0.06);
-  for (const x of [68, 74, 84, 90]) for (const z of [-78, -66]) box(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 5.45, 5.55, C.white); // high-bay lights
+  for (const x of [68, 74, 84, 90]) for (const z of [-78, -66]) { box(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 5.45, 5.55, 0xfffdf2, 'lamp'); halo(x, z, 5.595, 1.2, 1.2); } // high-bay lights
 
   // ---- playground --------------------------------------------------------------
   flat(78, -28, 81, -8, 0.05, C.soil);
@@ -933,7 +945,7 @@ export function buildWorld(mobile = false) {
 
   // ---- swimming pool (location is a guess) ------------------------------------
   flat(80, -132, 112, -101, 0.04, C.paving);
-  flat(84, -128, 108, -106, 0.07, C.water);
+  flat(84, -128, 108, -106, 0.06, 0x3d8fa8, 'tile');
   solid(84, -128, 108, -106);
   for (const [x1, z1, x2, z2, col] of [[87, -125, 92, -120, 0x6fc3a0], [94, -116, 100, -110, 0x8fc8d8], [101, -124, 105, -118, 0xe3c65a], [89, -113, 93, -109, 0xd99a5a]]) flat(x1, z1, x2, z2, 0.075, col); // shapes on the pool floor
   for (let z = -124.5; z < -108; z += 3.7) {
@@ -948,7 +960,7 @@ export function buildWorld(mobile = false) {
     box(a, b, c, d, 1.4, 1.46, C.dark);
   }
   // painted mural wall on the right: waves and fish
-  box(111.7, -132, 112, -100, 0, 3.2, C.water); solid(111.7, -132, 112, -100);
+  box(111.7, -132, 112, -100, 0, 3.2, C.water, 'plain'); solid(111.7, -132, 112, -100);
   for (let z = -131.5; z < -101; z += 2.2) {
     onWall('w', 111.7, z, z + 1.8, 0.5 + (Math.round(z) & 1) * 0.3, 0.8 + (Math.round(z) & 1) * 0.3, C.white, 0.04);
     const col = [C.orange, C.yellow, C.pink, C.green][Math.abs(Math.round(z)) % 4], y = 1.5 + (Math.abs(Math.round(z * 3)) % 3) * 0.4;
@@ -976,5 +988,19 @@ export function buildWorld(mobile = false) {
 
   makeWindows();
   build.finish(interiors);
-  return { scene, colliders, blocks };
+  const effects = {
+    pool: { x1: 84, z1: -128, x2: 108, z2: -106, y: 0.09 },
+    lawns: [
+      { x1: 16, z1: -100, x2: 96, z2: 74, y: -0.03, tone: groundTone }, // field and playground
+      { x1: -44, z1: 54, x2: -16, z2: 74, y: -0.03, tone: groundTone },
+      { x1: -37, z1: 2, x2: -18, z2: 18, y: 0.05, colour: 0x799a52 }, // play area
+      { x1: -6, z1: -42, x2: 2, z2: -26, y: 0.03, colour: C.grass }, // courtyard
+      { x1: 10, z1: -30, x2: 16, z2: -16, y: 0.03, colour: C.grass },
+    ],
+    paved, // [x1, z1, x2, z2, height]: grass grows only above these
+    avoid: [...blocks, ...interiors, ...colliders],
+    trees,
+    interiors,
+  };
+  return { scene, colliders, blocks, effects };
 }

@@ -111,6 +111,27 @@ export function surfaceMap(name, mobile) {
   return t;
 }
 
+// a normal map worked out from a drawing, taking darker as lower, so that
+// joints and grain catch the light
+export function reliefMap(map, depth) {
+  const src = map.image, s = src.width;
+  const data = src.getContext('2d').getImageData(0, 0, s, s).data;
+  const height = (x, y) => data[(((y + s) % s) * s + ((x + s) % s)) * 4] / 255;
+  const cv = canvas(s, (c) => {
+    const out = c.createImageData(s, s);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      const dx = (height(x + 1, y) - height(x - 1, y)) * depth, dy = (height(x, y - 1) - height(x, y + 1)) * depth;
+      const len = Math.hypot(dx, dy, 1), i = (y * s + x) * 4;
+      out.data[i] = 128 - (dx / len) * 127; out.data[i + 1] = 128 - (dy / len) * 127; out.data[i + 2] = 128 + 127 / len; out.data[i + 3] = 255;
+    }
+    c.putImageData(out, 0, 0);
+  });
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
 // a spray of leaves with see-through gaps, for trees and plants
 export function leafMap(mobile) {
   seed = 99;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { skyMap } from './textures.js';
 
 // towards the sun: a winter late morning, from the south-east
-const SUN = new THREE.Vector3(0.42, 0.7, 0.56).normalize();
+export const SUN = new THREE.Vector3(0.42, 0.7, 0.56).normalize();
 
 export function lightScene(renderer, scene, mobile) {
   renderer.toneMapping = THREE.NeutralToneMapping;

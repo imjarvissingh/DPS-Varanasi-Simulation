@@ -44,7 +44,7 @@ npx serve .          # or: python3 -m http.server
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
 | Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
 
-All 3D shapes and surface textures are drawn in code (`js/textures.js`), so nothing is downloaded or licensed from anyone. Lighting is a painted sky, one sun and shadows that are redrawn only as the visitor walks. The only pictures stored here are the two aerial frames above; no map imagery or logo files, and no recognisable student faces or names. Card links open the school's public video (which does show students) or its website.
+All 3D shapes and surface textures are drawn in code (`js/textures.js`), so nothing is downloaded or licensed from anyone. Lighting is a painted sky, one sun and shadows that are redrawn only as the visitor walks. Surfaces have normal maps worked out from the same drawings. Grass is instanced, a few leaves fall under the trees, the pool has its own water shader, and lamps glow (bloom on computers, painted haloes on phones). The moving parts stop indoors and when reduced motion is set; a slow device drops bloom first, then pixels, then movement, then shadows. The only pictures stored here are the two aerial frames above; no map imagery or logo files, and no recognisable student faces or names. Card links open the school's public video (which does show students) or its website.
 
 ## Change the content
 

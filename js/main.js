@@ -1,7 +1,8 @@
 // Camera, controls, guided tour, map and place cards.
 import * as THREE from 'three';
 import { buildWorld, BOUNDS } from './world.js';
-import { lightScene } from './lighting.js';
+import { lightScene, SUN } from './lighting.js';
+import { createEffects } from './effects.js';
 import { PLACES, TAGS, VIDEO } from './places.js';
 
 import { movement } from './movement.js';
@@ -24,8 +25,9 @@ renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 600);
 camera.rotation.order = 'YXZ';
 
-const { scene, colliders, blocks } = buildWorld(mobile);
+const { scene, colliders, blocks, effects: world } = buildWorld(mobile);
 const followSun = lightScene(renderer, scene, mobile);
+const effects = createEffects({ renderer, scene, camera, mobile, still: () => reduced.matches, sunDir: SUN, world });
 
 const EYE = 1.65;
 const me = { x: 0, z: 70, yaw: 0, pitch: 0.06 };
@@ -37,6 +39,7 @@ function resize() {
   // keep a comfortable horizontal view on a tall phone screen
   camera.fov = w < h ? 82 : 68;
   camera.updateProjectionMatrix();
+  effects.resize();
 }
 addEventListener('resize', resize);
 resize();
@@ -475,8 +478,9 @@ $('loading').hidden = true;
 $('startWalk').disabled = $('startTour').disabled = false;
 $('startWalk').focus({ preventScroll: true });
 
-// The campus is static. Only submit frames when the view or viewport changes.
-let last = performance.now(), dirty = true, moving = false;
+// The buildings are static, so a new frame is drawn only when the view or the
+// viewport changes, or while water, grass or leaves are moving in sight.
+let last = performance.now(), dirty = true, moving = false, waited = 0, animating = false;
 addEventListener('resize', () => { dirty = true; });
 canvas.addEventListener('webglcontextrestored', () => { dirty = true; });
 function frame(now) {
@@ -490,19 +494,30 @@ function frame(now) {
   }
   const changed = camera.position.x !== me.x || camera.position.z !== me.z ||
     camera.rotation.x !== me.pitch || camera.rotation.y !== me.yaw;
-  if (moving && changed) {
+  if ((moving && changed) || animating) {
     slowFrames = elapsed > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
     if (slowFrames >= 24) {
-      // first draw fewer pixels; if that is not enough, give up the shadows
-      if (pixelRatio > 0.85) {
+      // first give up bloom, then draw fewer pixels, then stop the moving
+      // leaves and water, and last of all the shadows
+      if (effects.bloom) effects.drop();
+      else if (pixelRatio > 0.85) {
         pixelRatio = Math.max(0.85, pixelRatio - 0.25);
         renderer.setPixelRatio(pixelRatio);
-      } else followSun.drop();
+      } else if (!effects.drop()) followSun.drop();
+      dirty = true;
       slowFrames = 0;
     }
   }
   moving = changed;
-  if ((!dirty && !changed) || document.hidden) return;
+  // things that move by themselves; 30 frames a second is enough on a phone
+  waited += elapsed / 1000;
+  let alive = false;
+  if (!pano && !panel && !document.hidden && (changed || dirty || waited >= (mobile ? 1 / 32 : 0))) {
+    alive = effects.update(Math.min(0.1, waited), me.x, me.z);
+    animating = alive;
+    waited = 0;
+  }
+  if ((!dirty && !changed && !alive) || document.hidden) return;
   dirty = false;
   if (pano) {
     camera.position.set(0, 0, 0);
@@ -513,7 +528,7 @@ function frame(now) {
   followSun(me.x, me.z);
   camera.position.set(me.x, EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);
-  renderer.render(scene, camera);
+  effects.render();
   drawMini();
 }
 renderer.setAnimationLoop(frame);

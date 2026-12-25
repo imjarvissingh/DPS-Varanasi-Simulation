@@ -2,12 +2,17 @@
 // meshes: one per surface type per 64 m square, so phones draw it quickly.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { surfaceMap, leafMap, frondMap, contactMap, edgeMap, screenMap } from './textures.js';
+import { surfaceMap, reliefMap, leafMap, frondMap, contactMap, edgeMap, screenMap } from './textures.js';
 
 const CHUNK = 80;
+// how deep each surface's joints and grain are
+const RELIEF = { plaster: 0.8, tile: 1.4, wood: 0.7, paving: 2.6, concrete: 1.3, asphalt: 1.6, soil: 2, court: 0.9, fabric: 0.8, bark: 3 };
 
 export function createBuilder(scene, mobile) {
-  const textured = (name, props) => ({ map: surfaceMap(name, mobile), ...props });
+  const textured = (name, props) => {
+    const map = surfaceMap(name, mobile);
+    return { map, ...(RELIEF[name] && { normalMap: reliefMap(map, RELIEF[name]) }), ...props };
+  };
   // surface types: how rough or shiny, and which grain
   const SURFACE = {
     plaster: textured('plaster', { roughness: 0.94 }),
@@ -29,15 +34,15 @@ export function createBuilder(scene, mobile) {
     plain: { roughness: 0.75 },
     metal: { roughness: 0.34, metalness: 0.85 },
     glass: { roughness: 0.06, metalness: 0.75, envMapIntensity: 1.5 },
-    water: { roughness: 0.04, metalness: 0.45, envMapIntensity: 1.4, transparent: true, opacity: 0.88 },
     leaf: { map: leafMap(mobile), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.82 },
     frond: { map: frondMap(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 },
     screen: { map: screenMap(), unlit: true },
     lamp: { unlit: true },
+    halo: { map: contactMap(), unlit: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide },
     contact: { map: contactMap(), unlit: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 },
     edge: { map: edgeMap(), unlit: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide },
   };
-  const OWN_UV = new Set(['leaf', 'frond', 'screen', 'contact', 'edge']);
+  const OWN_UV = new Set(['leaf', 'frond', 'screen', 'contact', 'edge', 'halo']);
   const materials = new Map();
   // Rooms get no sun and have no lamps that could afford to be real lights, so
   // whatever is indoors gives back a little of its own colour.
@@ -55,6 +60,7 @@ export function createBuilder(scene, mobile) {
       const Type = unlit ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
       const m = new Type({ vertexColors: true, ...props });
       if (unlit) m.toneMapped = kind !== 'lamp' && kind !== 'screen';
+      if (kind === 'lamp') m.color.setScalar(3.5);
       else m.onBeforeCompile = lightIndoors;
       materials.set(kind, m);
     }
@@ -162,7 +168,7 @@ export function createBuilder(scene, mobile) {
     for (const { kind, count, parts } of buckets.values()) {
       const own = OWN_UV.has(kind);
       const hasMap = !!SURFACE[kind].map;
-      const alpha = kind === 'contact' || kind === 'edge';
+      const alpha = kind === 'contact' || kind === 'edge' || kind === 'halo';
       const metres = SURFACE[kind].map?.userData.metres || 1;
       const positions = new Float32Array(count * 3);
       const normals = new Int8Array(count * 3);
@@ -201,7 +207,7 @@ export function createBuilder(scene, mobile) {
       if (uvs) geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       if (lit) geometry.setAttribute('indoor', new THREE.BufferAttribute(lit, 1, true));
       const mesh = new THREE.Mesh(geometry, material(kind));
-      const flatKind = SURFACE[kind].unlit || kind === 'glass' || kind === 'water';
+      const flatKind = SURFACE[kind].unlit || kind === 'glass';
       if (kind === 'tent') mesh.userData.tent = true;
       mesh.castShadow = !flatKind;
       mesh.receiveShadow = !SURFACE[kind].unlit && kind !== 'tent';
