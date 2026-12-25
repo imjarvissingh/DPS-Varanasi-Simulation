@@ -41,6 +41,7 @@ npx serve .          # or: python3 -m http.server
 | Room furniture, colours and boards; the pool canopy and mural | Drawn after the school's tour video. Sizes and positions are guesses; what the video does not show is left plain |
 | Forecourt canopy, planters, porch roof, auditorium front, trophy cabinet, goals wall, peace pole, palms, room colours | Drawn after watching the school's own [tour video](https://www.youtube.com/watch?v=N0kLgf3xGmY) and footage |
 | `photos/aerial.webp`, `photos/front.webp` | Aerial frames from the school's own footage |
+| Amphitheatre steps, play equipment, basketball court colours, dining tables, green library racks, computer desks, stage floor | Photos on the school website's facility pages. Positions on campus are still estimates or guesses |
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
 | Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
 
