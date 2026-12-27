@@ -674,7 +674,19 @@ export function buildWorld(mobile = false) {
   block(-38, -46, -28, -10, 7.6, { solar: true });
   room(-28, -24, -14, -10, 'e', -17);
   room(-28, -46, -14, -24, 'e', -34);
-  sign('कक्षा', 'Classroom', -13.95, 3.25, -17, Math.PI / 2);
+  // https://www.dpsvaranasi.com/facilities/academic_facilities confirms
+  // smart classrooms and a library. Frames, finishes and light spill are guesses.
+  for (const z of [-17, -34]) {
+    for (const edge of [z - 1.57, z + 1.57]) {
+      box(-14.29, edge - 0.07, -13.94, edge + 0.07, 0.08, 2.8, C.wood2);
+    }
+    box(-14.29, z - 1.64, -13.93, z + 1.64, 2.8, 2.9, C.wood2);
+    box(-14, z - 1.8, -13.53, z + 1.8, 3.75, 3.84, C.wall);
+    box(-13.83, z - 0.66, -13.71, z + 0.66, 3.71, 3.75, 0xfffdf2, 'lamp');
+    halo(-13.77, z, 3.745, 0.24, 1.15, 0.4);
+    halo(-13.65, z, 0.095, 1.15, 1.55, 0.16);
+  }
+  sign('स्मार्ट कक्षा', 'Smart classroom', -13.95, 3.25, -17, Math.PI / 2);
   sign('पुस्तकालय', 'Library', -13.95, 3.25, -34, Math.PI / 2);
   // classroom: screen between a chalkboard and a bulletin board, dual desks
   flat(-27.7, -23.7, -14.3, -10.3, 0.08, C.tile);
@@ -692,6 +704,15 @@ export function buildWorld(mobile = false) {
     for (const d of [-0.38, 0.38]) chair(x + 0.7, z + d, C.wood, 'e');
   }
   for (const x of [-24, -19]) { fan(x, -17); tube(x, -21); tube(x, -13); }
+
+  // The same school page lists Chromebooks. These three desks, screen
+  // contents and device dimensions are guesses, matched to the typing poses.
+  for (const [x, z] of [[-21.6, -19.88], [-21.6, -12.58], [-23.4, -19.88]]) {
+    box(x + 0.04, z - 0.16, x + 0.29, z + 0.16, 0.741, 0.755, C.frame);
+    box(x + 0.06, z - 0.145, x + 0.2, z + 0.145, 0.755, 0.759, C.dark);
+    box(x + 0.03, z - 0.16, x + 0.045, z + 0.16, 0.75, 0.96, C.dark);
+    box(x + 0.045, z - 0.146, x + 0.048, z + 0.146, 0.77, 0.945, 0xbadcf5, 'plain');
+  }
 
   // library: tall open shelves, portrait panels above, reading tables, magazine rack
   flat(-27.7, -45.7, -14.3, -24.3, 0.08, C.tile);
