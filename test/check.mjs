@@ -255,6 +255,8 @@ const stand = (yaw) => page.evaluate((yaw) => Object.assign(window.__tour.me, { 
 const read = () => page.evaluate(() => ({ ...window.__tour.me }));
 // How far the visitor went ahead and to their right, and how far the view turned.
 async function effect(yaw, act) {
+  // a few frames with nothing held first, so the last key or drag has finished gliding
+  await page.evaluate(() => new Promise((ok) => { let n = 4; const f = () => (--n ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); }));
   await stand(yaw);
   await page.waitForTimeout(150);
   const a = await read();
