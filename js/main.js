@@ -131,9 +131,11 @@ function jump(p, done) {
   }, 230);
 }
 
-// Honour an OS preference change even halfway through a guided walk.
-reduced.addEventListener('change', () => {
-  if (!reduced.matches) return;
+// Honour an OS preference change even halfway through a guided walk. This is a
+// second query on purpose: reading .matches on `reduced` every frame can
+// swallow its change event.
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+  if (!e.matches) return;
   resetInput();
   if (route) {
     place(PLACES[stop]);

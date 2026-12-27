@@ -341,7 +341,15 @@ await page.evaluate(() => {
 });
 await page.waitForFunction(() => window.__tour.me.pitch === -0.9);
 check(await page.evaluate(() => !stick.classList.contains('active') && window.__tour.me.yaw < 0), 'cancel or look failed');
+// Turning motion off halfway through a guided walk finishes the walk at once.
+await page.click('#tourBtn');
+await page.waitForTimeout(600);
+await page.click('#tourBtn');
+await page.waitForTimeout(400);
 await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.waitForFunction(() => window.__tour.me.z === 31, null, { timeout: 8000 })
+  .catch(() => failures.push('turning motion off did not stop the guided walk'));
+await page.click('#exitBtn');
 await page.evaluate(() => Object.assign(window.__tour.me, { x: -16, z: -17, yaw: Math.PI / 2, pitch: -0.1 }));
 await page.waitForTimeout(1500);
 const calm = await view();
