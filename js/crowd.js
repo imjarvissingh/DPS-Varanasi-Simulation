@@ -223,7 +223,6 @@ export function createCrowd({ scene, build, interiors }) {
     figures.push(f);
     // g is already in world space; bone is one of BONE
     f.add = (g, hex, bone) => {
-      if (g.index) g = g.toNonIndexed();
       place.parts.push({ g, hex, bone: first + (bone < bones.length ? bone : 0), x, z });
     };
     return f;
@@ -311,9 +310,15 @@ export function createCrowd({ scene, build, interiors }) {
       const count = p.parts.reduce((n, { g }) => n + g.attributes.position.count, 0);
       const positions = new Float32Array(count * 3), normals = new Int8Array(count * 3), colors = new Uint16Array(count * 3);
       const skinIndex = new Uint16Array(count * 4), skinWeight = new Uint8Array(count * 4), indoor = new Uint8Array(count);
-      let o = 0;
+      // Preserve shared vertices within each part, including its normal seams.
+      const Index = count >= 65535 ? Uint32Array : Uint16Array;
+      const indices = new Index(p.parts.reduce((n, { g }) => n + (g.index?.count ?? g.attributes.position.count), 0));
+      let o = 0, cursor = 0;
       for (const { g, hex, bone, x, z } of p.parts) {
         const at = g.attributes.position.array, n = g.attributes.normal.array;
+        const index = g.index?.array;
+        const size = index ? index.length : g.attributes.position.count;
+        for (let i = 0; i < size; i++) indices[cursor++] = o + (index ? index[i] : i);
         colour.set(hex);
         const lit = inside(x, z) ? 92 : 0;
         for (let i = 0; i < at.length; i += 3, o++) {
@@ -325,6 +330,7 @@ export function createCrowd({ scene, build, interiors }) {
         }
       }
       const geometry = new THREE.BufferGeometry();
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3, true));
       geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
@@ -383,15 +389,17 @@ export function createCrowd({ scene, build, interiors }) {
         return true;
       }
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      let any = false;
+      let any = false, walkersMoved = false;
       for (const p of places) {
         const { center, radius } = p.mesh.boundingSphere;
         if (Math.hypot(me.x - center.x, me.z - center.z) - radius > p.range || !frustum.intersectsSphere(p.mesh.boundingSphere)) continue;
         advance(p, dt, me);
         pose(p);
+        if (p.units.length) walkersMoved = true;
         any = true;
       }
-      if (any) { posed = true; placeBlobs(); }
+      if (any) posed = true;
+      if (walkersMoved) placeBlobs();
       return any;
     },
     // moves everyone, seen or not (for the checks)
