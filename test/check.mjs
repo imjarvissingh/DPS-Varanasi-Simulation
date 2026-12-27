@@ -171,7 +171,9 @@ for (const [i, p] of places.entries()) {
   await page.click('#mapBtn');
   if (i === 0) await shot('01-map');
   await page.locator('#mapList button').nth(i).click();
-  await page.waitForTimeout(700);
+  // the jump ends on a timer, which a busy software-drawn frame can hold back
+  await page.waitForFunction((en) => !document.querySelector('#card').hidden && document.querySelector('#cardSub').textContent === en, p.en, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
   check(await page.locator('#cardSub').innerText() === p.en, `${p.id}: card not shown after map jump`);
   check(await page.locator('#cardLink').isVisible(), `${p.id}: no video or photo link on the card`);
   if (await page.locator('#cardPhoto').isVisible()) {
