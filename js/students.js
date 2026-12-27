@@ -172,7 +172,13 @@ export function addStudents({ scene, build, solid, mobile, hub, interiors }) {
   for (const [x, z] of [[-23.4, -21.8], [-21.6, -19.5], [-19.8, -21.8], [-18, -19.5], [-23.4, -14.5], [-21.6, -12.2], [-19.8, -14.5], [-18, -12.2], [-23.4, -19.5], [-19.8, -19.5], [-21.6, -14.5], [-18, -14.5]]) {
     desks.push([x + 0.7, z - 0.38], [x + 0.7, z + 0.38]);
   }
-  group(desks, ([x, z], i) => person(x, z, west, { pose: 'sit', seat: 0.47, floor: ROOM, top: 0.74, arms: i % 6 ? 'desk' : 'up', act: i % 6 ? (i % 8 === 2 ? 'listen' : 'write') : 'raise' }));
+  group(desks, ([x, z], i) => {
+    // Invented classroom activity. Match the device desks in world.js.
+    const laptop = i === 2 || i === 10 || i === 16;
+    const act = laptop ? 'type' : i % 6 === 0 ? 'raise' : i % 8 === 2 ? 'listen' : 'write';
+    person(x, z, west, { pose: 'sit', seat: 0.47, floor: ROOM, top: laptop ? 0.76 : 0.74,
+      arms: act === 'raise' ? 'up' : 'desk', act });
+  });
 
   // ---- library: reading at the tables, one at the shelf --------------------
   crowd.room('library', { range: 22 });
