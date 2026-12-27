@@ -72,17 +72,66 @@ const crowd = await page.evaluate(() => {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(p.x - ax - dx * t, p.z - az - dz * t);
   };
+  // where each one is, and for walkers everywhere their loop takes them
+  const spots = people.map((p) => {
+    const f = p.figure;
+    if (!f.unit) return { unit: null, at: [p] };
+    const at = [];
+    for (let s = 0; s < f.unit.path.total; s += 0.2) at.push(f.unit.path.at(s, f.aside));
+    return { unit: f.unit, at };
+  });
   PLACES.forEach((place, i) => {
     const line = [...(place.path ? [PLACES[i - 1].pos, ...place.path] : []), place.pos];
-    for (const p of people) {
+    for (const p of spots.flatMap((w) => w.at)) {
       const d = Math.min(...line.map((a, k) => near(p, a, line[Math.min(k + 1, line.length - 1)])));
       if (d < 0.9) out.push(`${place.id}: a student at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is ${d.toFixed(2)} m from the path`);
     }
   });
-  return { out, count: people.length };
+  // walkers go round without meeting walls, furniture or anyone else
+  const { blocked } = window.__tour;
+  spots.forEach((w, i) => {
+    if (!w.unit) return;
+    const hit = w.at.find((p) => blocked(p.x, p.z));
+    if (hit) out.push(`walker ${i} walks into something at ${hit.x.toFixed(1)}, ${hit.z.toFixed(1)}`);
+    for (let j = 0; j < spots.length; j++) {
+      if (spots[j].unit === w.unit || (spots[j].unit && j < i)) continue;
+      const near = w.at.find((p) => spots[j].at.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.6));
+      if (near) out.push(`walker ${i} crosses student ${j} at ${near.x.toFixed(1)}, ${near.z.toFixed(1)}`);
+    }
+  });
+  return { out: [...new Set(out)].slice(0, 40), count: people.length, walkers: spots.filter((w) => w.unit).length };
 });
 failures.push(...crowd.out);
 check(crowd.count > 40 && crowd.count < 120, 'phone student count: ' + crowd.count);
+
+check(crowd.walkers > 8, 'walkers: ' + crowd.walkers);
+
+// The students move: walking loops and small movements everywhere.
+const moved = await page.evaluate(() => {
+  const { crowd, me } = window.__tour;
+  const read = () => crowd.figures.map((f) => [f.place, f.act, ...f.bones.flatMap((b) => [b.rotation.x, b.rotation.y, b.rotation.z]),
+    f.bones[0].position.x, f.bones[0].position.y, f.bones[0].position.z]);
+  const away = { x: 500, z: 500 }; // nobody for the walkers to wait for
+  const largest = new Array(crowd.figures.length).fill(0);
+  const first = read();
+  for (let n = 0; n < 160; n++) {
+    crowd.step(0.1, away);
+    read().forEach((row, i) => row.forEach((v, k) => { if (k > 1) largest[i] = Math.max(largest[i], Math.abs(v - first[i][k])); }));
+  }
+  const still = crowd.figures.filter((f, i) => largest[i] < 0.08).map((f) => `${f.place} ${f.act}`);
+  // a walker waits for the visitor instead of walking into them
+  const walker = crowd.figures.find((f) => f.act === 'walk');
+  const ahead = { x: walker.x - Math.sin(walker.yaw), z: walker.z - Math.cos(walker.yaw) };
+  for (let n = 0; n < 30; n++) crowd.step(0.1, ahead);
+  const gap = Math.hypot(walker.x - ahead.x, walker.z - ahead.z), held = walker.x;
+  for (let n = 0; n < 10; n++) crowd.step(0.1, ahead);
+  const waits = Math.abs(walker.x - held) < 0.01 && gap > 0.5;
+  for (let n = 0; n < 20; n++) crowd.step(0.1, away);
+  return { still, waits, resumes: Math.abs(walker.x - held) + Math.abs(walker.z - ahead.z) > 0.3 };
+});
+check(!moved.still.length, 'students that never move: ' + moved.still.join(', '));
+check(moved.waits, 'walker did not wait for the visitor');
+check(moved.resumes, 'walker did not set off again');
 
 check(await page.evaluate(() => document.activeElement.id === 'startWalk' && visit.inert), 'welcome focus');
 await page.keyboard.press('Shift+Tab');
@@ -99,6 +148,15 @@ await page.click('#aboutBtn');
 check(await page.locator('#about .how [lang=en]').count() > 0, 'help not available');
 await page.keyboard.press('Escape');
 check(await page.evaluate(() => document.activeElement.id === 'aboutBtn' && !visit.inert), 'help focus restoration');
+
+// Standing still in a classroom, the picture keeps changing.
+await page.click('#mapBtn');
+await page.locator('#mapList button', { hasText: 'Smart classroom' }).click();
+await page.waitForTimeout(1500);
+const view = () => page.screenshot({ clip: { x: 0, y: 120, width: 390, height: 360 } });
+const one = await view();
+await page.waitForTimeout(1500);
+check(!one.equals(await view()), 'classroom picture did not change while standing still');
 
 // Tap the isolated pool marker using its position on the schematic.
 const mini = await page.locator('#mini').boundingBox();
@@ -280,6 +338,13 @@ await page.evaluate(() => {
 await page.waitForFunction(() => window.__tour.me.pitch === -0.9);
 check(await page.evaluate(() => !stick.classList.contains('active') && window.__tour.me.yaw < 0), 'cancel or look failed');
 await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.evaluate(() => Object.assign(window.__tour.me, { x: -16, z: -17, yaw: Math.PI / 2, pitch: -0.1 }));
+await page.waitForTimeout(1500);
+const calm = await view();
+const pose = () => page.evaluate(() => JSON.stringify(window.__tour.crowd.figures.map((f) => [f.x, f.z, ...f.bones.map((b) => b.rotation.x)])));
+const posed = await pose();
+await page.waitForTimeout(1500);
+check(calm.equals(await view()) && posed === await pose(), 'students still move with reduced motion');
 await page.click('#tourBtn');
 await page.click('#tourBtn');
 check(await page.evaluate(() => window.__tour.me.z === 31 && !fade.classList.contains('on')), 'reduced motion tour');

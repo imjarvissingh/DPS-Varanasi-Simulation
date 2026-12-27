@@ -1057,7 +1057,7 @@ export function buildWorld(mobile = false) {
   sign('बास्केटबॉल', 'Basketball', 39, 2, -112, 0, { posts: true });
 
   makeWindows();
-  const people = addStudents({ build, solid, mobile, hub });
+  const students = addStudents({ scene, build, solid, mobile, hub, interiors });
   build.finish(interiors);
   const effects = {
     pool: { x1: 84, z1: -128, x2: 108, z2: -106, y: 0.09 },
@@ -1072,5 +1072,5 @@ export function buildWorld(mobile = false) {
     trees,
     interiors,
   };
-  return { scene, colliders, blocks, effects, people };
+  return { scene, colliders, blocks, effects, people: students.people, crowd: students.crowd };
 }

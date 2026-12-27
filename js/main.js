@@ -25,7 +25,7 @@ renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 600);
 camera.rotation.order = 'YXZ';
 
-const { scene, colliders, blocks, effects: world, people } = buildWorld(mobile);
+const { scene, colliders, blocks, effects: world, people, crowd } = buildWorld(mobile);
 const followSun = lightScene(renderer, scene, mobile);
 const effects = createEffects({ renderer, scene, camera, mobile, still: () => reduced.matches, sunDir: SUN, world });
 
@@ -479,8 +479,9 @@ $('startWalk').disabled = $('startTour').disabled = false;
 $('startWalk').focus({ preventScroll: true });
 
 // The buildings are static, so a new frame is drawn only when the view or the
-// viewport changes, or while water, grass or leaves are moving in sight.
-let last = performance.now(), dirty = true, moving = false, waited = 0, animating = false;
+// viewport changes, or while water, grass, leaves or students are moving in
+// sight. A hidden page draws nothing.
+let last = performance.now(), dirty = true, moving = false, waited = 0, animating = false, breeze = false;
 addEventListener('resize', () => { dirty = true; });
 canvas.addEventListener('webglcontextrestored', () => { dirty = true; });
 function frame(now) {
@@ -498,23 +499,30 @@ function frame(now) {
     slowFrames = elapsed > 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
     if (slowFrames >= 24) {
       // first give up bloom, then draw fewer pixels, then stop the moving
-      // leaves and water, and last of all the shadows
+      // leaves and water, then the students, and last of all the shadows
       if (effects.bloom) effects.drop();
       else if (pixelRatio > 0.85) {
         pixelRatio = Math.max(0.85, pixelRatio - 0.25);
         renderer.setPixelRatio(pixelRatio);
-      } else if (!effects.drop()) followSun.drop();
+      } else if (!effects.drop() && !crowd.drop()) followSun.drop();
       dirty = true;
       slowFrames = 0;
     }
   }
   moving = changed;
-  // things that move by themselves; 30 frames a second is enough on a phone
+  // things that move by themselves; on a phone 30 frames a second is enough,
+  // and about 20 when only students are moving
   waited += elapsed / 1000;
   let alive = false;
-  if (!pano && !panel && !document.hidden && (changed || dirty || waited >= (mobile ? 1 / 32 : 0))) {
-    alive = effects.update(Math.min(0.1, waited), me.x, me.z);
-    animating = alive;
+  if (!pano && !panel && !document.hidden && (changed || dirty || waited >= (mobile ? (breeze ? 1 / 32 : 1 / 22) : 0))) {
+    const step = Math.min(0.1, waited);
+    breeze = effects.update(step, me.x, me.z);
+    // the students need to know what is in view
+    camera.position.set(me.x, EYE, me.z);
+    camera.rotation.set(me.pitch, me.yaw, 0);
+    camera.updateMatrixWorld();
+    const busy = crowd.update(step, me, camera, reduced.matches);
+    alive = animating = breeze || busy;
     waited = 0;
   }
   if ((!dirty && !changed && !alive) || document.hidden) return;
@@ -533,4 +541,4 @@ function frame(now) {
 }
 renderer.setAnimationLoop(frame);
 
-window.__tour = { me, blocked, PLACES, move, renderer, scene, people };
+window.__tour = { me, blocked, PLACES, move, renderer, scene, people, crowd };
