@@ -25,7 +25,7 @@ renderer.setPixelRatio(pixelRatio);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 600);
 camera.rotation.order = 'YXZ';
 
-const { scene, colliders, blocks, effects: world } = buildWorld(mobile);
+const { scene, colliders, blocks, effects: world, people } = buildWorld(mobile);
 const followSun = lightScene(renderer, scene, mobile);
 const effects = createEffects({ renderer, scene, camera, mobile, still: () => reduced.matches, sunDir: SUN, world });
 
@@ -533,4 +533,4 @@ function frame(now) {
 }
 renderer.setAnimationLoop(frame);
 
-window.__tour = { me, blocked, PLACES, move, renderer, scene };
+window.__tour = { me, blocked, PLACES, move, renderer, scene, people };

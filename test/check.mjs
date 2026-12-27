@@ -64,6 +64,26 @@ const bad = await page.evaluate(() => {
 });
 failures.push(...bad);
 
+// The drawn students keep clear of every stop and tour path.
+const crowd = await page.evaluate(() => {
+  const { PLACES, people } = window.__tour;
+  const out = [];
+  const near = (p, [ax, az], [bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(p.x - ax - dx * t, p.z - az - dz * t);
+  };
+  PLACES.forEach((place, i) => {
+    const line = [...(place.path ? [PLACES[i - 1].pos, ...place.path] : []), place.pos];
+    for (const p of people) {
+      const d = Math.min(...line.map((a, k) => near(p, a, line[Math.min(k + 1, line.length - 1)])));
+      if (d < 0.9) out.push(`${place.id}: a student at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is ${d.toFixed(2)} m from the path`);
+    }
+  });
+  return { out, count: people.length };
+});
+failures.push(...crowd.out);
+check(crowd.count > 40 && crowd.count < 120, 'phone student count: ' + crowd.count);
+
 check(await page.evaluate(() => document.activeElement.id === 'startWalk' && visit.inert), 'welcome focus');
 await page.keyboard.press('Shift+Tab');
 check(await page.evaluate(() => document.activeElement.id === 'startTour'), 'welcome focus wrap');

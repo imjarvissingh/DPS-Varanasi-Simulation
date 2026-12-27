@@ -3,6 +3,7 @@
 // view. Room contents are illustrative.
 import * as THREE from 'three';
 import { createBuilder } from './builder.js';
+import { addStudents } from './students.js';
 
 
 export const BOUNDS = { x1: -54, x2: 128, z1: -143, z2: 75 };
@@ -1056,6 +1057,7 @@ export function buildWorld(mobile = false) {
   sign('बास्केटबॉल', 'Basketball', 39, 2, -112, 0, { posts: true });
 
   makeWindows();
+  const people = addStudents({ build, solid, mobile, hub });
   build.finish(interiors);
   const effects = {
     pool: { x1: 84, z1: -128, x2: 108, z2: -106, y: 0.09 },
@@ -1070,5 +1072,5 @@ export function buildWorld(mobile = false) {
     trees,
     interiors,
   };
-  return { scene, colliders, blocks, effects };
+  return { scene, colliders, blocks, effects, people };
 }
