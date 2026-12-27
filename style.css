@@ -129,3 +129,7 @@ body.pano #visit > :not(#view) { display: none !important; }
 
 /* narrow phones: a smaller mini map, so more of the view shows */
 @media (max-width: 420px) and (min-height: 551px) { #miniBtn { width: 80px; } }
+
+#bar #tourLabel { white-space: pre-line; line-height: 1.15; }
+#mapList button[aria-current="location"] { background: #14532d; color: white; }
+#mapList button[aria-current="location"]::before { content: '✓ '; }
