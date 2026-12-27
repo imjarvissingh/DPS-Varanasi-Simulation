@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: mobile ? 'default' : 'high-performance' });
 } catch (err) {
   // no 3D on this device: say so and offer the video, instead of dead buttons
   $('start').hidden = true;
@@ -481,6 +481,7 @@ $('startWalk').focus({ preventScroll: true });
 // The buildings are static, so a new frame is drawn only when the view or the
 // viewport changes, or while water, grass, leaves or students are moving in
 // sight. A hidden page draws nothing.
+let crowdTime = 0, crowdActive = false;
 let last = performance.now(), dirty = true, moving = false, waited = 0, animating = false, breeze = false;
 addEventListener('resize', () => { dirty = true; });
 canvas.addEventListener('webglcontextrestored', () => { dirty = true; });
@@ -521,11 +522,18 @@ function frame(now) {
     camera.position.set(me.x, EYE, me.z);
     camera.rotation.set(me.pitch, me.yaw, 0);
     camera.updateMatrixWorld();
-    const busy = crowd.update(step, me, camera, reduced.matches);
+    // Keep camera input responsive while limiting phone skinning work.
+    crowdTime += step;
+    if (!mobile || dirty || reduced.matches || crowdTime >= 1 / 32) {
+      crowdActive = crowd.update(Math.min(0.1, crowdTime), me, camera, reduced.matches);
+      crowdTime = 0;
+    }
+    const busy = crowdActive;
     alive = animating = breeze || busy;
     waited = 0;
   }
   if ((!dirty && !changed && !alive) || document.hidden) return;
+  const mapChanged = dirty || changed;
   dirty = false;
   if (pano) {
     camera.position.set(0, 0, 0);
@@ -537,7 +545,7 @@ function frame(now) {
   camera.position.set(me.x, EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);
   effects.render();
-  drawMini();
+  if (mapChanged) drawMini();
 }
 renderer.setAnimationLoop(frame);
 
