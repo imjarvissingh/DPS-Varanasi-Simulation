@@ -276,11 +276,11 @@ canvas.addEventListener('pointermove', (e) => {
   if (walk && e.pointerId === walk.id) {
     steer(e);
   } else if (look && e.pointerId === look.id) {
-    // the scene follows the finger
+    // the view turns the way the finger or mouse goes, as in phone games
     if (route) takeControl();
     const sensitivity = Math.min(0.006, 2.4 / Math.min(innerWidth, innerHeight));
-    pan += (e.clientX - look.x) * sensitivity;
-    tilt += (e.clientY - look.y) * sensitivity * 0.75;
+    pan -= (e.clientX - look.x) * sensitivity; // yaw grows to the left
+    tilt -= (e.clientY - look.y) * sensitivity * 0.75; // screen y grows downwards
     look.x = e.clientX; look.y = e.clientY;
   }
 });

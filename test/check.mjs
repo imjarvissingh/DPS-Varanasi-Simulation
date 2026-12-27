@@ -169,6 +169,78 @@ await page.keyboard.up('KeyW');
 const after = await page.evaluate(() => ({ ...window.__tour.me }));
 check(Math.hypot(after.x - before.x, after.z - before.z) > 0.3, 'keyboard walking did not move');
 
+// Every control goes the way the finger or the key points.
+// Open ground between the gate and the building, so nothing stops a step.
+const stand = (yaw) => page.evaluate((yaw) => Object.assign(window.__tour.me, { x: 0, z: 45, yaw, pitch: 0 }), yaw);
+const read = () => page.evaluate(() => ({ ...window.__tour.me }));
+// How far the visitor went ahead and to their right, and how far the view turned.
+async function effect(yaw, act) {
+  await stand(yaw);
+  await page.waitForTimeout(150);
+  const a = await read();
+  await act();
+  const b = await read();
+  const dx = b.x - a.x, dz = b.z - a.z;
+  return {
+    ahead: -dx * Math.sin(yaw) - dz * Math.cos(yaw), right: dx * Math.cos(yaw) - dz * Math.sin(yaw),
+    turnLeft: b.yaw - a.yaw, up: b.pitch - a.pitch,
+  };
+}
+const changed = () => page.waitForFunction(() => {
+  const { me } = window.__tour;
+  return Math.hypot(me.x, me.z - 45) > 0.3 || Math.abs(me.pitch) > 0.05 || Math.abs(me.yaw - window.__yaw) > 0.1;
+}, null, { timeout: 15000 }).catch(() => {});
+const expect = (got, want, name) => {
+  const [axis, sign] = want;
+  const moved = ['ahead', 'right'].includes(axis);
+  const others = moved ? ['ahead', 'right'] : ['turnLeft', 'up'];
+  check(got[axis] * sign > (moved ? 0.2 : 0.05) && others.every((o) => o === axis || Math.abs(got[o]) < 0.05),
+    `${name}: went the wrong way or not at all ${JSON.stringify(got, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v))}`);
+};
+const armed = () => page.evaluate(() => { window.__yaw = window.__tour.me.yaw; });
+for (const yaw of [0, 2.2, -1.9]) {
+  for (const [name, dx, dy, want] of [['up', 0, -55, ['ahead', 1]], ['down', 0, 55, ['ahead', -1]], ['left', -55, 0, ['right', -1]], ['right', 55, 0, ['right', 1]]]) {
+    expect(await effect(yaw, async () => {
+      const b = await page.locator('#stick').boundingBox();
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await armed();
+      await finger('touchStart', x, y);
+      await finger('touchMove', x + dx, y + dy);
+      await changed();
+      await finger('touchEnd');
+      await page.waitForTimeout(200);
+    }), want, `walking pad ${name}, facing ${yaw}`);
+  }
+}
+const drags = [['left', -90, 0, ['turnLeft', 1]], ['right', 90, 0, ['turnLeft', -1]], ['up', 0, -90, ['up', 1]], ['down', 0, 90, ['up', -1]]];
+for (const [name, dx, dy, want] of drags) {
+  expect(await effect(0, async () => {
+    await finger('touchStart', 260, 420);
+    for (let i = 1; i <= 4; i++) await finger('touchMove', 260 + (dx * i) / 4, 420 + (dy * i) / 4);
+    await finger('touchEnd');
+    await page.waitForTimeout(900);
+  }), want, `swipe ${name}`);
+  expect(await effect(0, async () => {
+    await page.mouse.move(260, 420);
+    await page.mouse.down();
+    await page.mouse.move(260 + dx, 420 + dy, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+  }), want, `mouse drag ${name}`);
+}
+for (const [code, want] of [['KeyW', ['ahead', 1]], ['ArrowUp', ['ahead', 1]], ['KeyS', ['ahead', -1]], ['ArrowDown', ['ahead', -1]],
+  ['KeyA', ['right', -1]], ['KeyD', ['right', 1]], ['ArrowLeft', ['turnLeft', 1]], ['KeyQ', ['turnLeft', 1]],
+  ['ArrowRight', ['turnLeft', -1]], ['KeyE', ['turnLeft', -1]], ['KeyR', ['up', 1]], ['KeyF', ['up', -1]]]) {
+  expect(await effect(0, async () => {
+    await armed();
+    await page.keyboard.down(code);
+    await changed();
+    await page.keyboard.up(code);
+    await page.waitForTimeout(300);
+  }), want, `key ${code}`);
+}
+await stand(0);
+
 // Cancelling a touch clears the stick. Looking vertically has a limit.
 await page.evaluate(() => {
   const pad = document.querySelector('#stick').getBoundingClientRect();
@@ -185,8 +257,8 @@ await page.evaluate(() => {
   fire('pointercancel', pad.x + 56, pad.y, 1);
   delete view.setPointerCapture;
 });
-await page.waitForFunction(() => window.__tour.me.pitch === 0.9);
-check(await page.evaluate(() => !stick.classList.contains('active') && window.__tour.me.yaw > 0), 'cancel or look failed');
+await page.waitForFunction(() => window.__tour.me.pitch === -0.9);
+check(await page.evaluate(() => !stick.classList.contains('active') && window.__tour.me.yaw < 0), 'cancel or look failed');
 await page.emulateMedia({ reducedMotion: 'reduce' });
 await page.click('#tourBtn');
 await page.click('#tourBtn');
