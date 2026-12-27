@@ -87,8 +87,14 @@ $('cardMore').onclick = () => {
   $('cardTitle').focus();
 };
 
+function currentPlace() {
+  return PLACES.find(({ zone: [x1, z1, x2, z2] }) =>
+    me.x >= x1 && me.x <= x2 && me.z >= z1 && me.z <= z2) || null;
+}
+
 function updateCardFromPosition() {
-  const here = PLACES.find(({ zone: [x1, z1, x2, z2] }) => me.x >= x1 && me.x <= x2 && me.z >= z1 && me.z <= z2) || null;
+  const here = currentPlace();
+  // Keep a dismissed card closed while inside its zone.
   if (here !== dismissed) dismissed = null;
   if (here && here !== shown && here !== dismissed) showCard(here, roaming);
   if (!here && shown) hideCard();
@@ -125,6 +131,16 @@ function jump(p, done) {
   }, 230);
 }
 
+// Honour an OS preference change even halfway through a guided walk.
+reduced.addEventListener('change', () => {
+  if (!reduced.matches) return;
+  resetInput();
+  if (route) {
+    place(PLACES[stop]);
+    arrive();
+  }
+});
+
 function goStop(i) {
   resetInput();
   const from = PLACES[stop], to = PLACES[i];
@@ -142,11 +158,16 @@ function arrive() {
 }
 function updateTourButtons() {
   const on = stop >= 0;
+  const focusLost = (stop <= 0 && document.activeElement === $('prevBtn')) ||
+    (!on && document.activeElement === $('exitBtn'));
   $('prevBtn').hidden = !on || stop === 0;
   $('exitBtn').hidden = !on;
   document.body.classList.toggle('touring', on);
-  $('tourBtn').setAttribute('aria-label', !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : 'आगे Next · ' + (stop + 1) + '/' + PLACES.length);
-  $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `Next ${stop + 1}/${PLACES.length}`;
+  const next = PLACES[stop + 1];
+  $('tourBtn').setAttribute('aria-label', !on ? 'टूर Tour' : !next ? 'पूरा Finish' :
+    `आगे Next · ${next.hi} · ${next.en} (${stop + 2}/${PLACES.length})`);
+  if (focusLost) $('tourBtn').focus();
+  $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `आगे Next\n${stop + 2}/${PLACES.length}`;
 }
 function endTour() { jumping++; $('fade').classList.remove('on'); stop = -1; route = null; updateTourButtons(); }
 function freeWalk() {
@@ -256,7 +277,7 @@ function padHome() {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (panel) return;
+  if (panel || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   // Walk with the pad (finger or mouse). A thumb elsewhere in the lower left
   // brings the pad to it. Any other drag looks around.
@@ -433,11 +454,19 @@ function visit(i) {
 }
 PLACES.forEach((p, i) => {
   const b = document.createElement('button');
-  b.textContent = `${i + 1}. ${p.hi} · ${p.en}`;
+  const name = document.createElement('span');
+  name.lang = 'en';
+  name.textContent = p.en;
+  b.append(`${i + 1}. ${p.hi} · `, name);
   b.onclick = () => visit(i);
   $('mapList').appendChild(b);
 });
 function openMap() {
+  const current = PLACES.indexOf(currentPlace());
+  [...$('mapList').children].forEach((button, i) => {
+    if (i === current) button.setAttribute('aria-current', 'location');
+    else button.removeAttribute('aria-current');
+  });
   drawMap();
   openPanel('mapPanel');
   $('mapPanel').querySelector('.panel').scrollTop = 0;
@@ -450,7 +479,8 @@ function pick(canvas, e) {
   })).sort((a, b) => a.d - b.d);
   const [best, next] = distances;
   // Expand ambiguous taps instead of guessing between adjacent rooms.
-  if (canvas === mini && (best.d > 12 || next.d - best.d < 3)) openMap();
+  const radius = Math.max(12, Math.min(16, r.width * 0.15));
+  if (canvas === mini && (best.d > radius || next.d - best.d < 4)) openMap();
   else if (best.d <= 20) visit(best.i);
 }
 map.onclick = (e) => pick(map, e);
