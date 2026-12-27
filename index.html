@@ -45,9 +45,10 @@
 </div>
 <div id="keys">⌨️ W A S D या तीर · arrows: चलें walk<br>🖱️ खींचें drag: देखें look</div>
 
-<button id="miniBtn" aria-label="बड़ा नक्शा खोलें · Open full map">
+<button id="miniBtn" aria-haspopup="dialog" aria-controls="mapPanel" aria-describedby="miniHelp" aria-label="बड़ा नक्शा खोलें · Open full map">
   <canvas id="mini" width="222" height="258" aria-hidden="true"></canvas>
 </button>
+<span class="sr" id="miniHelp">बिंदु दबाकर वहाँ जाएँ। कीबोर्ड से पूरा नक्शा खोलें। <span lang="en">Tap a dot to visit. Press Enter for the full map.</span></span>
 <nav id="bar" aria-label="भ्रमण · Visit">
   <button id="mapBtn">🗺️<span>नक्शा Map</span></button>
   <button id="prevBtn" hidden>◀<span>पीछे Back</span></button>
@@ -90,7 +91,7 @@
 <div id="mapPanel" role="dialog" aria-modal="true" aria-labelledby="mapTitle" class="overlay" hidden>
   <div class="panel wide">
     <div class="head"><b id="mapTitle">नक्शा · Map</b><button id="mapClose" class="round" aria-label="नक्शा बंद करें · Close map">×</button></div>
-    <p class="legend">लाल तीर आपकी दिशा दिखाता है। नंबर या नाम चुनें।<br><span lang="en">The red arrow shows your heading. Tap a number or name to visit. Approximate layout.</span></p>
+    <p class="legend">लाल तीर आपकी दिशा दिखाता है। ✓ आपकी जगह दिखाता है। नंबर या नाम चुनें।<br><span lang="en">The red arrow shows your heading. A check marks your current stop. Tap a number or name to visit. Approximate layout.</span></p>
     <canvas aria-hidden="true" id="map" width="740" height="860"></canvas>
     <div id="mapList"></div>
   </div>
