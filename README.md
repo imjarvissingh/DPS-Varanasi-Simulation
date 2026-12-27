@@ -42,6 +42,7 @@ npx serve .          # or: python3 -m http.server
 | Forecourt canopy, planters, porch roof, auditorium front, trophy cabinet, goals wall, peace pole, palms, room colours | Drawn after watching the school's own [tour video](https://www.youtube.com/watch?v=N0kLgf3xGmY) and footage |
 | `photos/aerial.webp`, `photos/front.webp` | Aerial frames from the school's own footage |
 | Amphitheatre steps, play equipment, basketball court colours, dining tables, green library racks, computer desks, stage floor | Photos on the school website's facility pages. Positions on campus are still estimates or guesses |
+| Smart classroom, library and Chromebooks | [School academic facilities](https://www.dpsvaranasi.com/facilities/academic_facilities) lists all three. The west wing placement, frames, signs, lights, device design, choice of desks and typing gestures are guesses. |
 | Students | Invented figures, not real children. Some walk or run round set loops that stay clear of walls and the tour path, and wait for the visitor; the rest move in place (writing, reading, eating, rallying). Winter wear, house T-shirts and track pants, white skirts and lab coats after photos on the school website; junior uniform, the blue house's track pants and when each set is worn are approximate |
 | Inside every room, and which building holds which room | **Illustrative.** To be confirmed |
 | Swimming pool, amphitheatre, futsal and play area positions | **Guesses.** To be confirmed |
