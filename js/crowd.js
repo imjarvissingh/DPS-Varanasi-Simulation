@@ -79,9 +79,12 @@ const ACTS = {
     b[BONE.head].rotation.y = look(f, T, 0.5);
   },
   type(b, f, T) {
-    b[BONE.foreR].rotation.x = 0.1 * Math.sin(T * 11);
-    b[BONE.foreL].rotation.x = 0.1 * Math.sin(T * 11 + 2);
-    b[BONE.head].rotation.set(-0.06 * Math.sin(T * 0.7), look(f, T), 0);
+    // Guessed rhythm. Rest the hands while looking away from the screen.
+    const away = pulse(T, 7.3, 2.8);
+    const keys = 0.08 * (1 - away) * pulse(T, 3.1, 2.5);
+    b[BONE.foreR].rotation.x = keys * Math.sin(T * 11);
+    b[BONE.foreL].rotation.x = keys * Math.sin(T * 13 + 2);
+    b[BONE.head].rotation.set(-0.22 * (1 - away), away * f.side * 0.48, 0);
     b[BONE.torso].rotation.x = -0.07 * pulse(T, 10, 5);
   },
   eat(b, f, T) {
