@@ -1,6 +1,6 @@
 # DPS Varanasi Simulation
 
-A walk-through of the DPS Varanasi campus that parents can open in a phone or computer browser. No app, no sign-in. Labels are in Hindi and English.
+A walk-through of the DPS Varanasi campus that parents can open in a phone or computer browser. No app, no sign-in. Labels are in English first, followed by Hindi.
 
 **Status: draft preview. The school has not checked or approved it yet.** The site on Vercel asks search engines not to list it.
 
