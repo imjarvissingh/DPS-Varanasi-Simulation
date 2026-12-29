@@ -17,11 +17,11 @@
 // photo  a picture from the school's own footage, kept in photos/
 
 export const TAGS = {
-  web: '✓ स्कूल की सार्वजनिक जानकारी · Listed by the school',
-  sat: '◎ जगह नक्शे से · Position from satellite view',
-  sample: '✎ नमूना कमरा, असली जगह तय नहीं · Sample room, actual location not confirmed yet',
-  video: '▶ स्कूल के वीडियो में दिखा · In the school’s video, location a guess',
-  guess: '? जगह अनुमानित · Location is a guess',
+  web: '✓ Listed by the school · स्कूल की सार्वजनिक जानकारी',
+  sat: '◎ Position from satellite view · जगह नक्शे से',
+  sample: '✎ Sample room, actual location not confirmed yet · नमूना कमरा, असली जगह तय नहीं',
+  video: '▶ In the school’s video, location a guess · स्कूल के वीडियो में दिखा',
+  guess: '? Location is a guess · जगह अनुमानित',
 };
 
 export const VIDEO = 'https://www.youtube.com/watch?v=N0kLgf3xGmY';
@@ -101,13 +101,13 @@ export const PLACES = [
     textEn: 'Open-air space for outdoor learning and performances.',
   },
   {
-    id: 'tinkering', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ स्कूल की वेबसाइट पर पढ़ें · Read on the school’s website', hi: 'टिंकरिंग लैब', en: 'Tinkering lab', pos: [-6, -102], look: [-14, -102], path: [[3, -74], [3, -101], [-1, -102]],
+    id: 'tinkering', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ Read on the school’s website · स्कूल की वेबसाइट पर पढ़ें', hi: 'टिंकरिंग लैब', en: 'Tinkering lab', pos: [-6, -102], look: [-14, -102], path: [[3, -74], [3, -101], [-1, -102]],
     zone: [-15, -112, -2, -92], tag: 'sample',
     textHi: 'औज़ारों और तकनीक के साथ खुद करके सीखने की जगह।',
     textEn: 'Hands-on work with tools and technology, as the school’s website describes it.',
   },
   {
-    id: 'stemlang', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ स्कूल की वेबसाइट पर पढ़ें · Read on the school’s website', hi: 'STEM और भाषा लैब', en: 'STEM and language labs', pos: [33, -102], look: [42, -102], path: [[-1, -102], [3, -101], [27, -102], [31, -102]],
+    id: 'stemlang', pitch: 0.14, link: SITE + 'academic_facilities', linkText: '↗ Read on the school’s website · स्कूल की वेबसाइट पर पढ़ें', hi: 'STEM और भाषा लैब', en: 'STEM and language labs', pos: [33, -102], look: [42, -102], path: [[-1, -102], [3, -101], [27, -102], [31, -102]],
     zone: [30, -112, 43, -92], tag: 'sample',
     textHi: 'स्कूल की वेबसाइट पर STEM और भाषा प्रयोगशालाएँ बताई गई हैं।',
     textEn: 'STEM and language labs are listed on the school’s website.',

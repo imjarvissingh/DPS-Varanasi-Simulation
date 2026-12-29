@@ -53,14 +53,14 @@ let shown = null, dismissed = null;
 // mini = only the name and a "Details" button, so walking keeps a clear view
 function showCard(p, mini = false) {
   shown = p;
-  $('location').replaceChildren(p.hi + ' · ');
-  const english = document.createElement('span');
-  english.lang = 'en';
-  english.textContent = p.en;
-  $('location').append(english);
+  $('location').replaceChildren(p.en + ' · ');
+  const hindi = document.createElement('span');
+  hindi.lang = 'hi';
+  hindi.textContent = p.hi;
+  $('location').append(hindi);
   $('card').classList.toggle('mini', mini);
-  $('cardTitle').textContent = p.hi;
-  $('cardSub').textContent = p.en;
+  $('cardTitle').textContent = p.en;
+  $('cardSub').textContent = p.hi;
   $('cardHi').textContent = p.textHi;
   $('cardEn').textContent = p.textEn;
   $('cardTag').textContent = TAGS[p.tag];
@@ -72,8 +72,8 @@ function showCard(p, mini = false) {
   if (href) {
     $('cardLink').href = href;
     $('cardLink').textContent = p.video !== undefined
-      ? `▶ असली जगह स्कूल के वीडियो में देखें · See the real place in the school video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')})`
-      : p.linkText || '📷 स्कूल की वेबसाइट पर फ़ोटो · Photos on the school’s website';
+      ? `▶ See the real place in the school video (${Math.floor(p.video / 60)}:${String(p.video % 60).padStart(2, '0')}) · असली जगह स्कूल के वीडियो में देखें`
+      : p.linkText || '📷 Photos on the school’s website · स्कूल की वेबसाइट पर फ़ोटो';
   }
   $('cardAdmit').hidden = p.id !== 'reception';
   $('cardPano').hidden = !p.pano;
@@ -166,10 +166,10 @@ function updateTourButtons() {
   $('exitBtn').hidden = !on;
   document.body.classList.toggle('touring', on);
   const next = PLACES[stop + 1];
-  $('tourBtn').setAttribute('aria-label', !on ? 'टूर Tour' : !next ? 'पूरा Finish' :
-    `आगे Next · ${next.hi} · ${next.en} (${stop + 2}/${PLACES.length})`);
+  $('tourBtn').setAttribute('aria-label', !on ? 'Tour टूर' : !next ? 'Finish पूरा' :
+    `Next आगे · ${next.en} · ${next.hi} (${stop + 2}/${PLACES.length})`);
   if (focusLost) $('tourBtn').focus();
-  $('tourLabel').textContent = !on ? 'टूर Tour' : stop === PLACES.length - 1 ? 'पूरा Finish' : `आगे Next\n${stop + 2}/${PLACES.length}`;
+  $('tourLabel').textContent = !on ? 'Tour टूर' : stop === PLACES.length - 1 ? 'Finish पूरा' : `Next आगे\n${stop + 2}/${PLACES.length}`;
 }
 function endTour() { jumping++; $('fade').classList.remove('on'); stop = -1; route = null; updateTourButtons(); }
 function freeWalk() {
@@ -363,14 +363,14 @@ function openPano(p) {
     material.color.set(0xffffff);
     material.needsUpdate = true;
     dirty = true;
-    $('panoName').textContent = `${p.hi} · ${p.en}`;
+    $('panoName').textContent = `${p.en} · ${p.hi}`;
   }, undefined, () => {
-    if (pano === opened) $('panoName').textContent = 'फ़ोटो नहीं खुली · The photo did not load';
+    if (pano === opened) $('panoName').textContent = 'The photo did not load · फ़ोटो नहीं खुली';
   });
   me.yaw = 0;
   me.pitch = 0;
   dirty = true;
-  $('panoName').textContent = 'फ़ोटो खुल रही है… · Loading photo…';
+  $('panoName').textContent = 'Loading photo… · फ़ोटो खुल रही है…';
   $('panoBar').hidden = false;
   document.body.classList.add('pano');
   $('panoClose').focus();
@@ -457,9 +457,9 @@ function visit(i) {
 PLACES.forEach((p, i) => {
   const b = document.createElement('button');
   const name = document.createElement('span');
-  name.lang = 'en';
-  name.textContent = p.en;
-  b.append(`${i + 1}. ${p.hi} · `, name);
+  name.lang = 'hi';
+  name.textContent = p.hi;
+  b.append(`${i + 1}. ${p.en} · `, name);
   b.onclick = () => visit(i);
   $('mapList').appendChild(b);
 });

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>DPS Varanasi virtual visit (draft)</title>
-<meta name="claude:search" content="A draft 3D walk-through of the DPS Varanasi campus for parents, with Hindi and English labels. Walk with an on-screen joystick or keyboard, take a guided tour, or jump to places from a map. A virtual school visit or campus tour; a preview that the school has not yet approved.">
+<meta name="claude:search" content="A draft 3D walk-through of the DPS Varanasi campus for parents, with English and Hindi labels. Walk with an on-screen joystick or keyboard, take a guided tour, or jump to places from a map. A virtual school visit or campus tour; a preview that the school has not yet approved.">
 <link rel="modulepreload" href="./vendor/three.core.min.js">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="stylesheet" href="style.css">
@@ -18,80 +18,80 @@
 
 <header id="top">
   <div id="brand">
-    <b>DPS Varanasi · वर्चुअल भ्रमण</b>
-    <span>Draft · not yet checked by the school<br>मसौदा · स्कूल ने अभी जाँचा नहीं</span>
+    <b>DPS Varanasi · Virtual visit <i lang="hi">· वर्चुअल भ्रमण</i></b>
+    <span>Draft · not yet checked by the school<br><i lang="hi">मसौदा · स्कूल ने अभी जाँचा नहीं</i></span>
   </div>
-  <button id="aboutBtn" class="round" aria-label="मदद और जानकारी · Help and about">?</button>
+  <button id="aboutBtn" class="round" aria-label="Help and about · मदद और जानकारी">?</button>
 </header>
 
 <div id="card" role="region" aria-labelledby="cardTitle cardSub" hidden>
-  <button id="cardClose" aria-label="बंद करें · Close">×</button>
+  <button id="cardClose" aria-label="Close · बंद करें">×</button>
   <h2 tabindex="-1" id="cardTitle"></h2>
-  <h3 id="cardSub" lang="en"></h3>
-  <button id="cardMore">विवरण · Details ▾</button>
-  <div id="cardPhoto" hidden><img id="cardImg" alt="स्कूल के अपने वीडियो से · From the school's own footage"></div>
-  <p id="cardHi"></p>
-  <p id="cardEn" lang="en" class="en"></p>
+  <h3 id="cardSub" lang="hi"></h3>
+  <button id="cardMore">Details · <span lang="hi">विवरण</span> ▾</button>
+  <div id="cardPhoto" hidden><img id="cardImg" alt="From the school's own footage · स्कूल के अपने वीडियो से"></div>
+  <p id="cardEn"></p>
+  <p id="cardHi" lang="hi" class="secondary"></p>
   <div id="cardTag" class="tag"></div>
-  <button id="cardPano" hidden>🔭 असली जगह 360° में देखें · See the real place in 360°</button>
+  <button id="cardPano" hidden>🔭 See the real place in 360° · असली जगह 360° में देखें</button>
   <a id="cardLink" target="_blank" rel="noopener" hidden></a>
-  <a id="cardAdmit" href="https://www.dpsvaranasi.com/admissions/overview" target="_blank" rel="noopener" hidden>📝 स्कूल की वेबसाइट पर प्रवेश जानकारी · Admissions on the school’s website</a>
+  <a id="cardAdmit" href="https://www.dpsvaranasi.com/admissions/overview" target="_blank" rel="noopener" hidden>📝 Admissions on the school’s website · स्कूल की वेबसाइट पर प्रवेश जानकारी</a>
 </div>
 
-<div id="stick" aria-hidden="true"><span>खींचकर चलें<br>Drag to walk</span><div id="knob"></div></div>
+<div id="stick" aria-hidden="true"><span>Drag to walk<br><i lang="hi">खींचकर चलें</i></span><div id="knob"></div></div>
 <div id="hint" aria-hidden="true" hidden>
-  <span class="walk">यहाँ खींचकर चलें<br><span lang="en">Drag here to walk</span> ↓</span>
-  <span class="look">उँगली फेरकर देखें<br><span lang="en">Swipe to look around</span> ↔</span>
+  <span class="walk">Drag here to walk<br><span lang="hi">यहाँ खींचकर चलें</span> ↓</span>
+  <span class="look">Swipe to look around<br><span lang="hi">उँगली फेरकर देखें</span> ↔</span>
 </div>
-<div id="keys">⌨️ W A S D या तीर · arrows: चलें walk<br>🖱️ खींचें drag: देखें look</div>
+<div id="keys">⌨️ W A S D or arrows: walk <span lang="hi">· तीर: चलें</span><br>🖱️ Drag: look <span lang="hi">· खींचें: देखें</span></div>
 
-<button id="miniBtn" aria-haspopup="dialog" aria-controls="mapPanel" aria-describedby="miniHelp" aria-label="बड़ा नक्शा खोलें · Open full map">
+<button id="miniBtn" aria-haspopup="dialog" aria-controls="mapPanel" aria-describedby="miniHelp" aria-label="Open full map · बड़ा नक्शा खोलें">
   <canvas id="mini" width="222" height="258" aria-hidden="true"></canvas>
 </button>
-<span class="sr" id="miniHelp">बिंदु दबाकर वहाँ जाएँ। कीबोर्ड से पूरा नक्शा खोलें। <span lang="en">Tap a dot to visit. Press Enter for the full map.</span></span>
-<nav id="bar" aria-label="भ्रमण · Visit">
-  <button id="mapBtn">🗺️<span>नक्शा Map</span></button>
-  <button id="prevBtn" hidden>◀<span>पीछे Back</span></button>
-  <button id="tourBtn" class="primary">▶<span id="tourLabel">टूर Tour</span></button>
-  <button id="exitBtn" hidden>🚶<span>छोड़ें Exit</span></button>
+<span class="sr" id="miniHelp">Tap a dot to visit. Press Enter for the full map. <span lang="hi">बिंदु दबाकर वहाँ जाएँ। कीबोर्ड से पूरा नक्शा खोलें।</span></span>
+<nav id="bar" aria-label="Visit · भ्रमण">
+  <button id="mapBtn">🗺️<span>Map नक्शा</span></button>
+  <button id="prevBtn" hidden>◀<span>Back पीछे</span></button>
+  <button id="tourBtn" class="primary">▶<span id="tourLabel">Tour टूर</span></button>
+  <button id="exitBtn" hidden>🚶<span>Exit छोड़ें</span></button>
 </nav>
 </main>
 
 <div id="panoBar" hidden>
   <p id="panoName" role="status"></p>
-  <button id="panoClose" class="big primary">← 3D पर वापस · Back to 3D</button>
+  <button id="panoClose" class="big primary">← Back to 3D · 3D पर वापस</button>
 </div>
 
 <div id="start" role="dialog" aria-modal="true" aria-labelledby="welcome" class="overlay">
   <div class="panel">
-    <h1 id="welcome">अपने बच्चे का स्कूल घर बैठे देखें</h1>
-    <p class="en" lang="en">Visit DPS Varanasi from home</p>
-    <p id="loading" role="status">तैयारी हो रही है… · Loading…</p>
-    <button disabled id="startWalk" class="big primary">🚶 खुद घूमें · Explore on your own</button>
-    <button disabled id="startTour" class="big">▶ गाइडेड टूर · Guided tour</button>
+    <h1 id="welcome">Visit DPS Varanasi from home</h1>
+    <p class="secondary" lang="hi">अपने बच्चे का स्कूल घर बैठे देखें</p>
+    <p id="loading" role="status">Loading… · तैयारी हो रही है…</p>
+    <button disabled id="startWalk" class="big primary">🚶 Explore on your own · खुद घूमें</button>
+    <button disabled id="startTour" class="big">▶ Guided tour · गाइडेड टूर</button>
     <div id="instructions" class="how">
-      <p>चलने के लिए नीचे बायाँ गोला खींचें। देखने के लिए दाईं ओर उँगली फेरें।</p>
-      <p lang="en">Drag the lower-left pad to walk. Swipe on the right to look around.</p>
-      <p>कहीं जाने के लिए छोटे नक्शे पर बिंदु या बड़े नक्शे में नाम चुनें। टूर में आगे बढ़ने के लिए ▶ दबाएँ।</p>
-      <p lang="en">Tap a dot on the mini map or choose a name in Map to go there. In the tour, press ▶ for the next stop.</p>
-      <p>कीबोर्ड · Keyboard<br>WASD चलें / move · ← → मुड़ें / turn · R/F ऊपर–नीचे देखें / look up or down</p>
+      <p>Drag the lower-left pad to walk. Swipe on the right to look around.</p>
+      <p lang="hi">चलने के लिए नीचे बायाँ गोला खींचें। देखने के लिए दाईं ओर उँगली फेरें।</p>
+      <p>Tap a dot on the mini map or choose a name in Map to go there. In the tour, press ▶ for the next stop.</p>
+      <p lang="hi">कहीं जाने के लिए छोटे नक्शे पर बिंदु या बड़े नक्शे में नाम चुनें। टूर में आगे बढ़ने के लिए ▶ दबाएँ।</p>
+      <p>Keyboard · <span lang="hi">कीबोर्ड</span><br>WASD move / <span lang="hi">चलें</span> · ← → turn / <span lang="hi">मुड़ें</span> · R/F look up or down / <span lang="hi">ऊपर–नीचे देखें</span></p>
     </div>
-    <p class="note">यह एक मसौदा है। बाहरी ढाँचा नक्शे के आधार पर बनाया गया है; कमरे केवल नमूना हैं।<br>Draft: the outline follows the satellite map and the school's footage; rooms are samples, not photos.</p>
+    <p class="note">Draft: the outline follows the satellite map and the school's footage; rooms are samples, not photos.<br><span lang="hi">यह एक मसौदा है। बाहरी ढाँचा नक्शे के आधार पर बनाया गया है; कमरे केवल नमूना हैं।</span></p>
   </div>
 </div>
 
 <div id="noWebgl" role="dialog" aria-modal="true" aria-labelledby="fallback" class="overlay" hidden>
   <div class="panel">
-    <h1 id="fallback">इस फ़ोन या ब्राउज़र पर 3D नहीं खुल पा रहा</h1>
-    <p class="en" lang="en">This phone or browser cannot show the 3D view.</p>
-    <a class="big primary" href="https://www.youtube.com/watch?v=N0kLgf3xGmY" target="_blank" rel="noopener">▶ स्कूल टूर वीडियो देखें · Watch the school’s tour video</a>
+    <h1 id="fallback">This phone or browser cannot show the 3D view.</h1>
+    <p class="secondary" lang="hi">इस फ़ोन या ब्राउज़र पर 3D नहीं खुल पा रहा</p>
+    <a class="big primary" href="https://www.youtube.com/watch?v=N0kLgf3xGmY" target="_blank" rel="noopener">▶ Watch the school’s tour video · स्कूल टूर वीडियो देखें</a>
   </div>
 </div>
 
 <div id="mapPanel" role="dialog" aria-modal="true" aria-labelledby="mapTitle" class="overlay" hidden>
   <div class="panel wide">
-    <div class="head"><b id="mapTitle">नक्शा · Map</b><button id="mapClose" class="round" aria-label="नक्शा बंद करें · Close map">×</button></div>
-    <p class="legend">लाल तीर आपकी दिशा दिखाता है। ✓ आपकी जगह दिखाता है। नंबर या नाम चुनें।<br><span lang="en">The red arrow shows your heading. A check marks your current stop. Tap a number or name to visit. Approximate layout.</span></p>
+    <div class="head"><b id="mapTitle">Map · नक्शा</b><button id="mapClose" class="round" aria-label="Close map · नक्शा बंद करें">×</button></div>
+    <p class="legend">The red arrow shows your heading. A check marks your current stop. Tap a number or name to visit. Approximate layout.<br><span lang="hi">लाल तीर आपकी दिशा दिखाता है। ✓ आपकी जगह दिखाता है। नंबर या नाम चुनें।</span></p>
     <canvas aria-hidden="true" id="map" width="740" height="860"></canvas>
     <div id="mapList"></div>
   </div>
@@ -99,17 +99,17 @@
 
 <div id="about" role="dialog" aria-modal="true" aria-labelledby="helpTitle" class="overlay" hidden>
   <div class="panel">
-    <div class="head"><b id="helpTitle">मदद और जानकारी · Help &amp; about</b><button id="aboutClose" class="round" aria-label="बंद करें · Close">×</button></div>
+    <div class="head"><b id="helpTitle">Help &amp; about · मदद और जानकारी</b><button id="aboutClose" class="round" aria-label="Close · बंद करें">×</button></div>
     <ul>
-      <li><b>वास्तविक · Real:</b> सुविधाओं के नाम स्कूल की वेबसाइट, ई-ब्रोशर और सार्वजनिक जानकारी से। Facility names come from the school's website, e-brochure and public disclosure.</li>
-      <li><b>नक्शे से · From the map:</b> गेट, इमारतों, आँगन, मैदान और कोर्ट की अनुमानित जगह सैटेलाइट दृश्य से। Approximate positions from the satellite view.</li>
-      <li><b>फ़ोटो और वीडियो · Photos and video:</b> दो हवाई तस्वीरें स्कूल के अपने वीडियो से हैं; हर जगह का लिंक स्कूल के वीडियो या वेबसाइट पर खुलता है। The two aerial pictures are from the school's own footage; the links open the school's video or website.</li>
-      <li><b>नमूना · Sample:</b> कमरे तस्वीर नहीं हैं; वीडियो देखकर सरल रूप में बनाए गए हैं। Rooms are simple drawings made after watching the video, not photos; their size and position are guesses.</li>
-      <li><b>विद्यार्थी · Students:</b> ये बनाए गए पुतले हैं, किसी असली बच्चे की नकल नहीं। वे चलते, खेलते और बैठे-बैठे हिलते हैं; फ़ोन पर “कम गति” चालू हो तो स्थिर रहते हैं। वर्दी स्कूल की वेबसाइट की तस्वीरों के अनुसार; छोटी कक्षाओं की वर्दी, नीले हाउस की पैंट और कौन-सी वर्दी कब पहनी जाती है, यह अनुमान है। Drawn figures, not real children. They walk, play and move in their seats, and stay still if your device asks for reduced motion. Uniforms follow photos on the school’s website; the junior uniform, the blue house’s track pants and which set is worn when are approximate.</li>
-      <li><b>अनुमान · Guess:</b> कौन-सा कमरा या सुविधा किस इमारत में है, और स्विमिंग पूल की जगह, अभी पक्की नहीं है। Which building holds what, and where the pool is, is not yet confirmed.</li>
+      <li><b>Real · वास्तविक:</b> Facility names come from the school's website, e-brochure and public disclosure.<br><span lang="hi">सुविधाओं के नाम स्कूल की वेबसाइट, ई-ब्रोशर और सार्वजनिक जानकारी से।</span></li>
+      <li><b>From the map · नक्शे से:</b> Approximate positions from the satellite view.<br><span lang="hi">गेट, इमारतों, आँगन, मैदान और कोर्ट की अनुमानित जगह सैटेलाइट दृश्य से।</span></li>
+      <li><b>Photos and video · फ़ोटो और वीडियो:</b> The two aerial pictures are from the school's own footage; the links open the school's video or website.<br><span lang="hi">दो हवाई तस्वीरें स्कूल के अपने वीडियो से हैं; हर जगह का लिंक स्कूल के वीडियो या वेबसाइट पर खुलता है।</span></li>
+      <li><b>Sample · नमूना:</b> Rooms are simple drawings made after watching the video, not photos; their size and position are guesses.<br><span lang="hi">कमरे तस्वीर नहीं हैं; वीडियो देखकर सरल रूप में बनाए गए हैं।</span></li>
+      <li><b>Students · विद्यार्थी:</b> Drawn figures, not real children. They walk, play and move in their seats, and stay still if your device asks for reduced motion. Uniforms follow photos on the school’s website; the junior uniform, the blue house’s track pants and which set is worn when are approximate.<br><span lang="hi">ये बनाए गए पुतले हैं, किसी असली बच्चे की नकल नहीं। वे चलते, खेलते और बैठे-बैठे हिलते हैं; फ़ोन पर “कम गति” चालू हो तो स्थिर रहते हैं। वर्दी स्कूल की वेबसाइट की तस्वीरों के अनुसार; छोटी कक्षाओं की वर्दी, नीले हाउस की पैंट और कौन-सी वर्दी कब पहनी जाती है, यह अनुमान है।</span></li>
+      <li><b>Guess · अनुमान:</b> Which building holds what, and where the pool is, is not yet confirmed.<br><span lang="hi">कौन-सा कमरा या सुविधा किस इमारत में है, और स्विमिंग पूल की जगह, अभी पक्की नहीं है।</span></li>
     </ul>
-    <p class="note">इस ऐप में किसी असली विद्यार्थी का चेहरा या नाम नहीं रखा गया है। No real student’s face or name is stored in this app.</p>
-    <p><a href="https://www.dpsvaranasi.com/admissions/overview" target="_blank" rel="noopener">प्रवेश · Admissions</a> · <a href="https://dpsvaranasi.com/" target="_blank" rel="noopener">dpsvaranasi.com</a> · <a href="https://www.youtube.com/watch?v=N0kLgf3xGmY" target="_blank" rel="noopener">स्कूल टूर वीडियो · School tour video</a> · <a href="https://www.instagram.com/dps_vns/" target="_blank" rel="noopener">Instagram</a></p>
+    <p class="note">No real student’s face or name is stored in this app.<br><span lang="hi">इस ऐप में किसी असली विद्यार्थी का चेहरा या नाम नहीं रखा गया है।</span></p>
+    <p><a href="https://www.dpsvaranasi.com/admissions/overview" target="_blank" rel="noopener">Admissions · प्रवेश</a> · <a href="https://dpsvaranasi.com/" target="_blank" rel="noopener">dpsvaranasi.com</a> · <a href="https://www.youtube.com/watch?v=N0kLgf3xGmY" target="_blank" rel="noopener">School tour video · स्कूल टूर वीडियो</a> · <a href="https://www.instagram.com/dps_vns/" target="_blank" rel="noopener">Instagram</a></p>
   </div>
 </div>
 

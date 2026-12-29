@@ -145,7 +145,7 @@ await shot('00b-hint');
 await page.touchscreen.tap(250, 450);
 check(!(await page.locator('#hint').isVisible()), 'hint stayed after a touch');
 await page.click('#aboutBtn');
-check(await page.locator('#about .how [lang=en]').count() > 0, 'help not available');
+check(await page.locator('#about .how [lang=hi]').count() > 0, 'help not available');
 await page.keyboard.press('Escape');
 check(await page.evaluate(() => document.activeElement.id === 'aboutBtn' && !visit.inert), 'help focus restoration');
 
@@ -162,7 +162,7 @@ check(!one.equals(await view()), 'classroom picture did not change while standin
 const mini = await page.locator('#mini').boundingBox();
 await page.touchscreen.tap(mini.x + mini.width * 0.79, mini.y + mini.height * 0.22);
 await page.waitForFunction(() => window.__tour.me.x === 95);
-check(await page.locator('#cardSub').innerText() === 'Swimming pool', 'mini map tap');
+check(await page.locator('#cardTitle').innerText() === 'Swimming pool', 'mini map tap');
 await page.locator('#miniBtn').focus();
 await page.keyboard.press('Enter');
 check(await page.locator('#mapPanel').isVisible(), 'keyboard mini map');
@@ -172,9 +172,9 @@ for (const [i, p] of places.entries()) {
   if (i === 0) await shot('01-map');
   await page.locator('#mapList button').nth(i).click();
   // the jump ends on a timer, which a busy software-drawn frame can hold back
-  await page.waitForFunction((en) => !document.querySelector('#card').hidden && document.querySelector('#cardSub').textContent === en, p.en, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction((en) => !document.querySelector('#card').hidden && document.querySelector('#cardTitle').textContent === en, p.en, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(500);
-  check(await page.locator('#cardSub').innerText() === p.en, `${p.id}: card not shown after map jump`);
+  check(await page.locator('#cardTitle').innerText() === p.en, `${p.id}: card not shown after map jump`);
   check(await page.locator('#cardLink').isVisible(), `${p.id}: no video or photo link on the card`);
   if (await page.locator('#cardPhoto').isVisible()) {
     check(await page.locator('#cardImg').evaluate((i) => i.complete && i.naturalWidth > 0), `${p.id}: photo did not load`);
